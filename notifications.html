@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notifications — Chesikaki Comrades</title>
+  
+  <link rel="icon" href="/favicon.ico" sizes="32x32 16x16" type="image/x-icon" />
+  <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --blue: #2563EB; --blue-dk: #1E3A8A; --green: #16A34A;
+      --orange: #F59E0B; --red: #DC2626; --bg: #F3F4F6;
+      --white: #ffffff; --gray: #6B7280; --gray-lt: #E5E7EB; --sidebar: 240px;
+    }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: #111827; }
+    .layout { display: flex; min-height: 100vh; }
+
+    .sidebar { width: var(--sidebar); background: var(--blue-dk); color: #fff; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 200; transition: transform 0.3s; }
+    .sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 10px; }
+    .sidebar-logo-icon { width: 36px; height: 36px; background: rgba(255,255,255,0.15); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .sidebar-logo-icon i { font-size: 16px; }
+    .sidebar-logo-text { font-size: 13px; font-weight: 700; line-height: 1.3; }
+    .sidebar-logo-sub { font-size: 11px; opacity: 0.6; font-weight: 400; }
+    .sidebar-nav { flex: 1; padding: 16px 12px; overflow-y: auto; }
+    .nav-section-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255,255,255,0.4); padding: 12px 8px 6px; margin-top: 8px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; text-decoration: none; color: rgba(255,255,255,0.75); font-size: 14px; font-weight: 500; transition: background 0.15s, color 0.15s; margin-bottom: 2px; cursor: pointer; border: none; background: none; width: 100%; text-align: left; }
+    .nav-item i { width: 18px; text-align: center; font-size: 15px; }
+    .nav-item:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    .nav-item.active { background: rgba(255,255,255,0.15); color: #fff; font-weight: 600; }
+    .nav-item .badge { margin-left: auto; background: var(--red); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 10px; }
+    .sidebar-footer { padding: 16px 12px; border-top: 1px solid rgba(255,255,255,0.1); }
+    .sidebar-user { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; margin-bottom: 8px; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0; }
+    .sidebar-user-info { overflow: hidden; }
+    .sidebar-user-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar-user-role { font-size: 11px; color: rgba(255,255,255,0.5); text-transform: capitalize; }
+    .btn-signout { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 8px; font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.6); background: none; border: none; cursor: pointer; width: 100%; transition: background 0.15s, color 0.15s; }
+    .btn-signout:hover { background: rgba(220,38,38,0.2); color: #FCA5A5; }
+    .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 150; }
+
+    .main { margin-left: var(--sidebar); flex: 1; display: flex; flex-direction: column; }
+    .topbar { background: var(--white); border-bottom: 1px solid var(--gray-lt); padding: 0 28px; height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .menu-toggle { display: none; background: none; border: none; cursor: pointer; font-size: 18px; color: var(--gray); padding: 4px; }
+    .page-title { font-size: 18px; font-weight: 700; color: #111827; }
+    .page-subtitle { font-size: 13px; color: var(--gray); margin-top: 1px; }
+    .page-content { padding: 28px; flex: 1; max-width: 760px; }
+
+    /* ── NOTIF HEADER ── */
+    .notif-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 20px; flex-wrap: wrap; gap: 12px;
+    }
+    .notif-count { font-size: 14px; color: var(--gray); }
+    .notif-count strong { color: #111827; }
+    .btn-mark-all {
+      padding: 8px 16px; border: 1.5px solid var(--gray-lt); background: var(--white);
+      border-radius: 8px; font-size: 13px; font-weight: 600; color: #374151;
+      cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.15s;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .btn-mark-all:hover { border-color: var(--blue); color: var(--blue); }
+
+    /* ── FILTER CHIPS ── */
+    .filter-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+    .chip {
+      padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 600;
+      border: 1.5px solid var(--gray-lt); background: var(--white); color: var(--gray);
+      cursor: pointer; transition: all 0.15s;
+    }
+    .chip:hover { border-color: var(--blue); color: var(--blue); }
+    .chip.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+    /* ── NOTIFICATION ITEMS ── */
+    .notif-list { display: flex; flex-direction: column; gap: 10px; }
+    .notif-item {
+      background: var(--white); border-radius: 14px; padding: 16px 18px;
+      border: 1px solid var(--gray-lt); display: flex; align-items: flex-start; gap: 14px;
+      transition: box-shadow 0.15s, border-color 0.15s; cursor: pointer;
+      position: relative;
+    }
+    .notif-item.unread { border-left: 4px solid var(--blue); background: #FAFEFF; }
+    .notif-item:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    .notif-icon {
+      width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 17px;
+    }
+    .notif-body { flex: 1; min-width: 0; }
+    .notif-message { font-size: 14px; color: #111827; line-height: 1.5; margin-bottom: 4px; }
+    .notif-item.unread .notif-message { font-weight: 600; }
+    .notif-time { font-size: 12px; color: var(--gray); display: flex; align-items: center; gap: 4px; }
+    .unread-dot {
+      width: 8px; height: 8px; background: var(--blue); border-radius: 50; flex-shrink: 0;
+      margin-top: 6px;
+    }
+
+    /* Type colours */
+    .icon-payment   { background: #F0FDF4; color: var(--green); }
+    .icon-election  { background: #EFF6FF; color: var(--blue); }
+    .icon-campaign  { background: #FFF7ED; color: #D97706; }
+    .icon-system    { background: #F5F3FF; color: #7C3AED; }
+    .icon-announcement { background: #FEF2F2; color: var(--red); }
+
+    .empty-state { text-align: center; padding: 64px 16px; color: var(--gray); }
+    .empty-state i { font-size: 48px; margin-bottom: 16px; opacity: 0.3; display: block; }
+    .empty-state h3 { font-size: 17px; font-weight: 600; margin-bottom: 6px; color: #374151; }
+    .empty-state p { font-size: 13px; }
+
+    #cc-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: 500; box-shadow: 0 4px 16px rgba(0,0,0,0.2); z-index: 9999; max-width: 90vw; text-align: center; display: none; }
+
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); } .sidebar.open { transform: translateX(0); }
+      .sidebar-overlay.show { display: block; } .main { margin-left: 0; }
+      .menu-toggle { display: block; } .page-content { padding: 20px 16px; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon"><i class="fa-solid fa-people-group"></i></div>
+      <div><div class="sidebar-logo-text">Chesikaki Comrades</div><div class="sidebar-logo-sub">Community Platform</div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="dashboard.html" class="nav-item"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+      <a href="contributions.html" class="nav-item"><i class="fa-solid fa-wallet"></i> Contributions</a>
+      <a href="fundraising.html" class="nav-item"><i class="fa-solid fa-hand-holding-heart"></i> Fundraising</a>
+      <a href="elections.html" class="nav-item"><i class="fa-solid fa-ballot-check"></i> Elections</a>
+      <div class="nav-section-label">Account</div>
+      <a href="notifications.html" class="nav-item active"><i class="fa-solid fa-bell"></i> Notifications <span class="badge" id="notifBadge" style="display:none">0</span></a>
+      <a href="profile.html" class="nav-item"><i class="fa-solid fa-user"></i> My Profile</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar" id="sidebarAvatar">?</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="sidebarName">Loading...</div>
+          <div class="sidebar-user-role" id="sidebarRole">member</div>
+        </div>
+      </div>
+      <button class="btn-signout" onclick="signOut()"><i class="fa-solid fa-right-from-bracket"></i> Sign Out</button>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+        <div>
+          <div class="page-title">Notifications</div>
+          <div class="page-subtitle">Stay updated on community activity</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <div class="notif-header">
+        <div class="notif-count" id="notifCount">Loading...</div>
+        <button class="btn-mark-all" onclick="markAllRead()">
+          <i class="fa-solid fa-check-double"></i> Mark all as read
+        </button>
+      </div>
+
+      <div class="filter-chips">
+        <div class="chip active" onclick="filterNotifs('all', this)">All</div>
+        <div class="chip" onclick="filterNotifs('payment', this)">Payments</div>
+        <div class="chip" onclick="filterNotifs('election', this)">Elections</div>
+        <div class="chip" onclick="filterNotifs('campaign', this)">Campaigns</div>
+        <div class="chip" onclick="filterNotifs('announcement', this)">Announcements</div>
+      </div>
+
+      <div class="notif-list" id="notifList">
+        <div class="empty-state"><i class="fa-solid fa-bell"></i><h3>Loading...</h3></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="cc-toast"></div>
+<script src="supabase.js"></script>
+<script>
+  let currentUser = null;
+  let allNotifs = [];
+  let currentFilter = 'all';
+
+  const NOTIF_ICONS = {
+    payment:      { icon: 'fa-check-circle',       cls: 'icon-payment' },
+    election:     { icon: 'fa-ballot-check',        cls: 'icon-election' },
+    campaign:     { icon: 'fa-hand-holding-heart',  cls: 'icon-campaign' },
+    announcement: { icon: 'fa-bullhorn',            cls: 'icon-announcement' },
+    system:       { icon: 'fa-bell',                cls: 'icon-system' }
+  };
+
+  async function init() {
+    const session = await requireAuth();
+    if (!session) return;
+    currentUser = await getUser();
+    if (!currentUser) { signOut(); return; }
+
+    const name = currentUser.full_name;
+    document.getElementById('sidebarName').textContent = name;
+    document.getElementById('sidebarRole').textContent = currentUser.role;
+    document.getElementById('sidebarAvatar').textContent = name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+
+    await loadNotifications();
+  }
+
+  async function loadNotifications() {
+    const { data } = await sb
+      .from('notifications')
+      .select('*')
+      .eq('user_id', currentUser.id)
+      .order('created_at', { ascending: false })
+      .limit(50);
+
+    allNotifs = data || [];
+    const unread = allNotifs.filter(n => n.status === 'unread').length;
+
+    document.getElementById('notifCount').innerHTML =
+      `<strong>${allNotifs.length}</strong> notification${allNotifs.length !== 1 ? 's' : ''} · <strong style="color:var(--blue);">${unread} unread</strong>`;
+
+    if (unread > 0) {
+      document.getElementById('notifBadge').style.display = 'inline-block';
+      document.getElementById('notifBadge').textContent = unread;
+    } else {
+      document.getElementById('notifBadge').style.display = 'none';
+    }
+
+    renderNotifs();
+  }
+
+  function renderNotifs() {
+    const list = currentFilter === 'all'
+      ? allNotifs
+      : allNotifs.filter(n => n.type === currentFilter);
+
+    const container = document.getElementById('notifList');
+
+    if (list.length === 0) {
+      container.innerHTML = `<div class="empty-state">
+        <i class="fa-solid fa-bell-slash"></i>
+        <h3>No notifications here</h3>
+        <p>Nothing to show for this filter.</p>
+      </div>`;
+      return;
+    }
+
+    container.innerHTML = list.map(n => {
+      const typeKey = n.type || 'system';
+      const meta = NOTIF_ICONS[typeKey] || NOTIF_ICONS.system;
+      const isUnread = n.status === 'unread';
+      return `
+        <div class="notif-item ${isUnread ? 'unread' : ''}" onclick="markRead('${n.id}', this)">
+          <div class="notif-icon ${meta.cls}"><i class="fa-solid ${meta.icon}"></i></div>
+          <div class="notif-body">
+            <div class="notif-message">${n.message}</div>
+            <div class="notif-time"><i class="fa-regular fa-clock"></i> ${timeAgo(n.created_at)}</div>
+          </div>
+          ${isUnread ? '<div class="unread-dot"></div>' : ''}
+        </div>`;
+    }).join('');
+  }
+
+  function filterNotifs(type, el) {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    currentFilter = type;
+    renderNotifs();
+  }
+
+  async function markRead(id, el) {
+    if (!el.classList.contains('unread')) return;
+    el.classList.remove('unread');
+    el.querySelector('.unread-dot')?.remove();
+    await sb.from('notifications').update({ status: 'read' }).eq('id', id);
+    const n = allNotifs.find(n => n.id === id);
+    if (n) n.status = 'read';
+    // Update count
+    const unread = allNotifs.filter(n => n.status === 'unread').length;
+    const badge = document.getElementById('notifBadge');
+    if (unread > 0) { badge.textContent = unread; } else { badge.style.display = 'none'; }
+  }
+
+  async function markAllRead() {
+    await sb.from('notifications').update({ status: 'read' }).eq('user_id', currentUser.id).eq('status', 'unread');
+    allNotifs.forEach(n => n.status = 'read');
+    document.getElementById('notifBadge').style.display = 'none';
+    renderNotifs();
+    showToast('All notifications marked as read ✅', 'success');
+    document.getElementById('notifCount').innerHTML =
+      `<strong>${allNotifs.length}</strong> notification${allNotifs.length !== 1 ? 's' : ''} · <strong style="color:var(--gray);">0 unread</strong>`;
+  }
+
+  function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('sidebarOverlay').classList.toggle('show'); }
+  function closeSidebar() { document.getElementById('sidebar').classList.remove('open'); document.getElementById('sidebarOverlay').classList.remove('show'); }
+
+  init();
+</script>
+</body>
+</html>

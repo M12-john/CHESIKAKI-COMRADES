@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reports — Admin | Chesikaki Comrades</title>
+  
+  <link rel="icon" href="/favicon.ico" sizes="32x32 16x16" type="image/x-icon" />
+  <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --blue: #2563EB; --blue-dk: #1E3A8A; --green: #16A34A; --orange: #F59E0B; --red: #DC2626; --bg: #F3F4F6; --white: #ffffff; --gray: #6B7280; --gray-lt: #E5E7EB; --sidebar: 240px; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: #111827; }
+    .layout { display: flex; min-height: 100vh; }
+    .sidebar { width: var(--sidebar); background: #0F172A; color: #fff; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 200; transition: transform 0.3s; }
+    .sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; gap: 10px; }
+    .sidebar-logo-icon { width: 36px; height: 36px; background: var(--blue); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .sidebar-logo-icon i { font-size: 16px; }
+    .sidebar-logo-text { font-size: 13px; font-weight: 700; }
+    .sidebar-logo-sub { font-size: 11px; opacity: 0.5; }
+    .admin-badge { background: var(--blue); color: #fff; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 7px; border-radius: 4px; margin-left: 4px; }
+    .sidebar-nav { flex: 1; padding: 16px 12px; overflow-y: auto; }
+    .nav-section-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255,255,255,0.3); padding: 12px 8px 6px; margin-top: 8px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; text-decoration: none; color: rgba(255,255,255,0.65); font-size: 14px; font-weight: 500; transition: background 0.15s; margin-bottom: 2px; cursor: pointer; border: none; background: none; width: 100%; text-align: left; }
+    .nav-item i { width: 18px; text-align: center; font-size: 15px; }
+    .nav-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .nav-item.active { background: var(--blue); color: #fff; font-weight: 600; }
+    .sidebar-divider { border: none; border-top: 1px solid rgba(255,255,255,0.08); margin: 8px 12px; }
+    .sidebar-footer { padding: 16px 12px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .sidebar-user { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 8px; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--blue); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0; }
+    .sidebar-user-name { font-size: 13px; font-weight: 600; }
+    .sidebar-user-role { font-size: 11px; color: rgba(255,255,255,0.4); }
+    .btn-signout { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 8px; font-size: 13px; color: rgba(255,255,255,0.5); background: none; border: none; cursor: pointer; width: 100%; transition: background 0.15s; }
+    .btn-signout:hover { background: rgba(220,38,38,0.2); color: #FCA5A5; }
+    .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 150; }
+    .main { margin-left: var(--sidebar); flex: 1; display: flex; flex-direction: column; }
+    .topbar { background: var(--white); border-bottom: 1px solid var(--gray-lt); padding: 0 28px; height: 64px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 100; }
+    .menu-toggle { display: none; background: none; border: none; cursor: pointer; font-size: 18px; color: var(--gray); }
+    .page-title { font-size: 18px; font-weight: 700; }
+    .page-subtitle { font-size: 13px; color: var(--gray); margin-top: 1px; }
+    .page-content { padding: 28px; flex: 1; }
+
+    /* TABS */
+    .tabs { display: flex; gap: 4px; background: var(--white); border: 1px solid var(--gray-lt); border-radius: 10px; padding: 4px; width: fit-content; margin-bottom: 24px; }
+    .tab-btn { padding: 8px 20px; border-radius: 7px; font-size: 14px; font-weight: 600; border: none; cursor: pointer; background: none; color: var(--gray); transition: all 0.15s; font-family: 'Inter', sans-serif; }
+    .tab-btn.active { background: var(--blue); color: #fff; }
+
+    /* SUMMARY STATS */
+    .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .stat-box { background: var(--white); border-radius: 12px; padding: 16px 18px; border: 1px solid var(--gray-lt); }
+    .stat-box-value { font-size: 22px; font-weight: 800; color: #111827; }
+    .stat-box-label { font-size: 12px; color: var(--gray); margin-top: 2px; }
+
+    /* TABLE CARD */
+    .card { background: var(--white); border-radius: 14px; border: 1px solid var(--gray-lt); box-shadow: 0 1px 4px rgba(0,0,0,0.04); overflow: hidden; margin-bottom: 22px; }
+    .card-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--gray-lt); }
+    .card-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .card-title i { color: var(--blue); }
+    .btn-export { padding: 7px 14px; border: 1.5px solid var(--gray-lt); border-radius: 8px; background: var(--white); font-size: 13px; font-weight: 600; cursor: pointer; color: #374151; font-family: 'Inter', sans-serif; display: flex; align-items: center; gap: 6px; transition: all 0.15s; }
+    .btn-export:hover { border-color: var(--blue); color: var(--blue); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    thead th { text-align: left; padding: 11px 16px; font-size: 12px; font-weight: 700; color: var(--gray); text-transform: uppercase; letter-spacing: 0.05em; background: #FAFAFA; border-bottom: 1px solid var(--gray-lt); white-space: nowrap; }
+    tbody td { padding: 13px 16px; border-bottom: 1px solid var(--gray-lt); color: #374151; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #FAFAFA; }
+    .badge-status { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .badge-confirmed { background: #F0FDF4; color: var(--green); }
+    .badge-pending { background: #FFFBEB; color: #D97706; }
+    .badge-failed { background: #FEF2F2; color: var(--red); }
+
+    /* DATE FILTER */
+    .filter-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+    .filter-bar label { font-size: 13px; font-weight: 600; color: #374151; }
+    .filter-bar input[type="date"] { padding: 8px 12px; border: 1.5px solid var(--gray-lt); border-radius: 8px; font-size: 13px; font-family: 'Inter', sans-serif; outline: none; }
+    .filter-bar input:focus { border-color: var(--blue); }
+    .btn-filter { padding: 8px 16px; background: var(--blue); color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; }
+    .btn-filter:hover { background: var(--blue-dk); }
+
+    /* TOP CONTRIBUTORS */
+    .contrib-rank { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--gray-lt); }
+    .contrib-rank:last-child { border-bottom: none; }
+    .rank-num { width: 28px; height: 28px; border-radius: 50%; background: var(--blue-dk); color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .rank-num.gold { background: #F59E0B; }
+    .rank-num.silver { background: #9CA3AF; }
+    .rank-num.bronze { background: #D97706; }
+    .rank-name { flex: 1; font-size: 14px; font-weight: 600; color: #111827; }
+    .rank-amount { font-size: 14px; font-weight: 800; color: var(--green); }
+
+    .table-footer { padding: 12px 16px; border-top: 1px solid var(--gray-lt); font-size: 13px; color: var(--gray); }
+    .empty-state { text-align: center; padding: 40px 16px; color: var(--gray); }
+    .empty-state i { font-size: 32px; margin-bottom: 10px; opacity: 0.35; display: block; }
+    .empty-state p { font-size: 13px; }
+
+    #cc-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: 500; box-shadow: 0 4px 16px rgba(0,0,0,0.2); z-index: 9999; max-width: 90vw; text-align: center; display: none; }
+
+    @media (max-width: 768px) { .sidebar { transform: translateX(-100%); } .sidebar.open { transform: translateX(0); } .sidebar-overlay.show { display: block; } .main { margin-left: 0; } .menu-toggle { display: block; } .page-content { padding: 20px 16px; } .stats-row { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <!-- ADMIN SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon"><i class="fa-solid fa-shield-halved"></i></div>
+      <div>
+        <div class="sidebar-logo-text">Chesikaki <span class="admin-badge">Admin</span></div>
+        <div class="sidebar-logo-sub">Management Panel</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Overview</div>
+      <a href="admin-dashboard.html" class="nav-item "><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+
+      <div class="nav-section-label">Management</div>
+      <a href="admin-users.html" class="nav-item "><i class="fa-solid fa-users"></i> Users <span class="badge" id="pendingBadge" style="display:none">0</span></a>
+      <a href="admin-campaigns.html" class="nav-item "><i class="fa-solid fa-hand-holding-heart"></i> Campaigns</a>
+      <a href="admin-elections.html" class="nav-item "><i class="fa-solid fa-ballot-check"></i> Elections</a>
+      <a href="admin-reports.html" class="nav-item active"><i class="fa-solid fa-chart-bar"></i> Reports</a>
+
+      <div class="nav-section-label">Content</div>
+      <a href="admin-media.html" class="nav-item "><i class="fa-solid fa-photo-film"></i> Media Hub</a>
+      <a href="documents.html" class="nav-item" target="_blank"><i class="fa-solid fa-folder-open"></i> Documents <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;margin-left:auto;opacity:0.5;"></i></a>
+      <a href="gallery.html" class="nav-item" target="_blank"><i class="fa-solid fa-images"></i> Gallery <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;margin-left:auto;opacity:0.5;"></i></a>
+
+      <div class="nav-section-label">System</div>
+      <a href="admin-settings.html" class="nav-item "><i class="fa-solid fa-gear"></i> Settings & Announcements</a>
+
+      <hr class="sidebar-divider" />
+      <a href="dashboard.html" class="nav-item"><i class="fa-solid fa-arrow-left"></i> Member View</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar" id="sidebarAvatar">A</div>
+        <div>
+          <div class="sidebar-user-name" id="sidebarName">Admin</div>
+          <div class="sidebar-user-role">Administrator</div>
+        </div>
+      </div>
+      <button class="btn-signout" onclick="signOut()"><i class="fa-solid fa-right-from-bracket"></i> Sign Out</button>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-toggle" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+      <div><div class="page-title">Reports</div><div class="page-subtitle">Financial and community analytics</div></div>
+    </header>
+
+    <div class="page-content">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('contributions', this)">Contributions</button>
+        <button class="tab-btn" onclick="switchTab('members', this)">Members</button>
+        <button class="tab-btn" onclick="switchTab('campaigns', this)">Campaigns</button>
+      </div>
+
+      <!-- CONTRIBUTIONS TAB -->
+      <div id="tab-contributions">
+        <div class="stats-row" id="contribStats"></div>
+        <div class="filter-bar">
+          <label>From:</label>
+          <input type="date" id="dateFrom" />
+          <label>To:</label>
+          <input type="date" id="dateTo" />
+          <button class="btn-filter" onclick="loadContributions()"><i class="fa-solid fa-filter"></i> Filter</button>
+          <button class="btn-filter" style="background:var(--gray);" onclick="clearFilter()">Clear</button>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="fa-solid fa-money-bill-transfer"></i> All Contributions</div>
+            <button class="btn-export" onclick="exportCSV('contributions')"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Member</th><th>Amount</th><th>Receipt</th><th>Status</th><th>Date</th></tr></thead>
+              <tbody id="contribTable"></tbody>
+            </table>
+          </div>
+          <div class="table-footer" id="contribFooter"></div>
+        </div>
+
+        <!-- TOP CONTRIBUTORS -->
+        <div class="card">
+          <div class="card-header"><div class="card-title"><i class="fa-solid fa-trophy"></i> Top Contributors</div></div>
+          <div style="padding: 4px 16px 16px;" id="topContribs"></div>
+        </div>
+      </div>
+
+      <!-- MEMBERS TAB -->
+      <div id="tab-members" style="display:none;">
+        <div class="stats-row" id="memberStats"></div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="fa-solid fa-users"></i> Member Contribution Summary</div>
+            <button class="btn-export" onclick="exportCSV('members')"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Member</th><th>Phone</th><th>Total Contributed</th><th>Payments</th><th>Last Payment</th><th>Status</th></tr></thead>
+              <tbody id="membersTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- CAMPAIGNS TAB -->
+      <div id="tab-campaigns" style="display:none;">
+        <div class="stats-row" id="campStats"></div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="fa-solid fa-hand-holding-heart"></i> Campaign Performance</div>
+            <button class="btn-export" onclick="exportCSV('campaigns')"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Campaign</th><th>Type</th><th>Target</th><th>Raised</th><th>Progress</th><th>Status</th><th>Created</th></tr></thead>
+              <tbody id="campTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div id="cc-toast"></div>
+<script src="supabase.js"></script>
+<script>
+  let currentUser = null;
+  let contribData = [], memberData = [], campData = [];
+
+  async function init() {
+        currentUser = await initPage(['admin', 'treasurer']);
+    if (!currentUser) return;
+    await loadContributions();
+  }
+
+  function switchTab(tab, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    ['contributions', 'members', 'campaigns'].forEach(t => document.getElementById(`tab-${t}`).style.display = t === tab ? 'block' : 'none');
+    if (tab === 'members') loadMembers();
+    if (tab === 'campaigns') loadCampaigns();
+  }
+
+  // ── CONTRIBUTIONS ─────────────────────────────────────────
+  async function loadContributions() {
+    let query = sb.from('contributions').select('*, users(full_name, phone)').order('created_at', { ascending: false });
+    const from = document.getElementById('dateFrom')?.value;
+    const to   = document.getElementById('dateTo')?.value;
+    if (from) query = query.gte('created_at', from);
+    if (to)   query = query.lte('created_at', to + 'T23:59:59');
+
+    const { data } = await query;
+    contribData = data || [];
+
+    const confirmed = contribData.filter(c => c.status === 'confirmed');
+    const total = confirmed.reduce((s, c) => s + Number(c.amount), 0);
+    const thisMonth = confirmed.filter(c => new Date(c.created_at).getMonth() === new Date().getMonth()).reduce((s, c) => s + Number(c.amount), 0);
+
+    document.getElementById('contribStats').innerHTML = `
+      <div class="stat-box"><div class="stat-box-value">${formatKES(total)}</div><div class="stat-box-label">Total Collected</div></div>
+      <div class="stat-box"><div class="stat-box-value">${confirmed.length}</div><div class="stat-box-label">Confirmed Payments</div></div>
+      <div class="stat-box"><div class="stat-box-value">${formatKES(thisMonth)}</div><div class="stat-box-label">This Month</div></div>
+      <div class="stat-box"><div class="stat-box-value">${contribData.filter(c => c.status === 'pending').length}</div><div class="stat-box-label">Pending</div></div>`;
+
+    const tbody = document.getElementById('contribTable');
+    if (!contribData.length) { tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><i class="fa-solid fa-wallet"></i><p>No contributions found</p></div></td></tr>`; }
+    else {
+      tbody.innerHTML = contribData.map((c, i) => `
+        <tr>
+          <td style="color:var(--gray);font-size:12px;">${i + 1}</td>
+          <td><div style="font-weight:600;">${c.users?.full_name || '—'}</div><div style="font-size:12px;color:var(--gray);">${c.users?.phone ? '+' + c.users.phone : ''}</div></td>
+          <td style="font-weight:700;">${formatKES(c.amount)}</td>
+          <td style="font-size:12px;color:var(--gray);">${c.receipt_number || '—'}</td>
+          <td><span class="badge-status badge-${c.status}">${c.status}</span></td>
+          <td>${formatDate(c.created_at)}</td>
+        </tr>`).join('');
+    }
+    document.getElementById('contribFooter').textContent = `${contribData.length} record${contribData.length !== 1 ? 's' : ''}`;
+
+    // Top contributors
+    const totals = {};
+    confirmed.forEach(c => { totals[c.users?.full_name || 'Unknown'] = (totals[c.users?.full_name || 'Unknown'] || 0) + Number(c.amount); });
+    const ranked = Object.entries(totals).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    const rankClasses = ['gold', 'silver', 'bronze'];
+    document.getElementById('topContribs').innerHTML = ranked.length === 0
+      ? '<div class="empty-state"><i class="fa-solid fa-trophy"></i><p>No data yet</p></div>'
+      : ranked.map(([name, amt], i) => `
+          <div class="contrib-rank">
+            <div class="rank-num ${rankClasses[i] || ''}">${i + 1}</div>
+            <div class="rank-name">${name}</div>
+            <div class="rank-amount">${formatKES(amt)}</div>
+          </div>`).join('');
+  }
+
+  function clearFilter() {
+    document.getElementById('dateFrom').value = '';
+    document.getElementById('dateTo').value = '';
+    loadContributions();
+  }
+
+  // ── MEMBERS ───────────────────────────────────────────────
+  async function loadMembers() {
+    const { data: users } = await sb.from('users').select('*').order('full_name');
+    const { data: contribs } = await sb.from('contributions').select('user_id, amount, created_at, status').eq('status', 'confirmed');
+    memberData = users || [];
+
+    const userTotals = {};
+    (contribs || []).forEach(c => {
+      if (!userTotals[c.user_id]) userTotals[c.user_id] = { total: 0, count: 0, last: null };
+      userTotals[c.user_id].total += Number(c.amount);
+      userTotals[c.user_id].count++;
+      if (!userTotals[c.user_id].last || new Date(c.created_at) > new Date(userTotals[c.user_id].last)) userTotals[c.user_id].last = c.created_at;
+    });
+
+    document.getElementById('memberStats').innerHTML = `
+      <div class="stat-box"><div class="stat-box-value">${memberData.length}</div><div class="stat-box-label">Total Members</div></div>
+      <div class="stat-box"><div class="stat-box-value">${memberData.filter(u => u.status === 'active').length}</div><div class="stat-box-label">Active</div></div>
+      <div class="stat-box"><div class="stat-box-value">${memberData.filter(u => u.status === 'pending').length}</div><div class="stat-box-label">Pending</div></div>
+      <div class="stat-box"><div class="stat-box-value">${memberData.filter(u => u.status === 'suspended').length}</div><div class="stat-box-label">Suspended</div></div>`;
+
+    const tbody = document.getElementById('membersTable');
+    tbody.innerHTML = memberData.map(u => {
+      const stats = userTotals[u.id] || { total: 0, count: 0, last: null };
+      return `<tr>
+        <td><div style="font-weight:600;">${u.full_name}</div><div style="font-size:12px;color:var(--gray);">${u.email || ''}</div></td>
+        <td>${u.phone ? '+' + u.phone : '—'}</td>
+        <td style="font-weight:700;color:var(--green);">${formatKES(stats.total)}</td>
+        <td>${stats.count}</td>
+        <td>${stats.last ? formatDate(stats.last) : '—'}</td>
+        <td><span class="badge-status badge-${stats.count > 0 ? 'confirmed' : 'pending'}" style="${stats.count === 0 ? 'background:#FFF7ED;color:#D97706;' : ''}">${stats.count > 0 ? 'Contributing' : 'No payments'}</span></td>
+      </tr>`;
+    }).join('');
+  }
+
+  // ── CAMPAIGNS ─────────────────────────────────────────────
+  async function loadCampaigns() {
+    const { data } = await sb.from('campaigns').select('*').order('created_at', { ascending: false });
+    campData = data || [];
+    const total = campData.reduce((s, c) => s + Number(c.raised_amount), 0);
+    const active = campData.filter(c => c.status === 'active');
+
+    document.getElementById('campStats').innerHTML = `
+      <div class="stat-box"><div class="stat-box-value">${campData.length}</div><div class="stat-box-label">Total Campaigns</div></div>
+      <div class="stat-box"><div class="stat-box-value">${active.length}</div><div class="stat-box-label">Active</div></div>
+      <div class="stat-box"><div class="stat-box-value">${formatKES(total)}</div><div class="stat-box-label">Total Raised</div></div>
+      <div class="stat-box"><div class="stat-box-value">${campData.filter(c => c.status === 'closed').length}</div><div class="stat-box-label">Closed</div></div>`;
+
+    const tbody = document.getElementById('campTable');
+    tbody.innerHTML = campData.map(c => {
+      const pct = c.target_amount > 0 ? Math.min(100, Math.round((c.raised_amount / c.target_amount) * 100)) : 0;
+      const color = pct >= 75 ? 'var(--green)' : pct >= 40 ? 'var(--orange)' : 'var(--blue)';
+      return `<tr>
+        <td style="font-weight:600;">${c.title}</td>
+        <td style="text-transform:capitalize;">${c.campaign_type || 'general'}</td>
+        <td>${formatKES(c.target_amount)}</td>
+        <td style="font-weight:700;color:var(--green);">${formatKES(c.raised_amount)}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div style="flex:1;height:6px;background:var(--gray-lt);border-radius:3px;overflow:hidden;min-width:60px;">
+              <div style="width:${pct}%;height:100%;background:${color};border-radius:3px;"></div>
+            </div>
+            <span style="font-size:12px;font-weight:700;color:${color};">${pct}%</span>
+          </div>
+        </td>
+        <td><span class="badge-status ${c.status === 'active' ? 'badge-confirmed' : 'badge-pending'}" style="${c.status === 'closed' ? 'background:var(--bg);color:var(--gray);' : ''}">${c.status}</span></td>
+        <td>${formatDate(c.created_at)}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // ── CSV EXPORT ────────────────────────────────────────────
+  function exportCSV(type) {
+    let csv = '', filename = '';
+    if (type === 'contributions') {
+      csv = 'Member,Phone,Amount,Receipt,Status,Date\n' + contribData.map(c => `"${c.users?.full_name || ''}","${c.users?.phone ? '+' + c.users.phone : ''}",${c.amount},"${c.receipt_number || ''}",${c.status},"${formatDate(c.created_at)}"`).join('\n');
+      filename = `chesikaki_contributions_${new Date().toISOString().split('T')[0]}.csv`;
+    } else if (type === 'members') {
+      csv = 'Name,Email,Phone,ID Number,Role,Status,Joined\n' + memberData.map(u => `"${u.full_name}","${u.email || ''}","${u.phone ? '+' + u.phone : ''}","${u.id_number || ''}",${u.role},${u.status},"${formatDate(u.created_at)}"`).join('\n');
+      filename = `chesikaki_members_${new Date().toISOString().split('T')[0]}.csv`;
+    } else if (type === 'campaigns') {
+      csv = 'Title,Type,Target,Raised,Status,Created\n' + campData.map(c => `"${c.title}","${c.campaign_type || 'general'}",${c.target_amount},${c.raised_amount},${c.status},"${formatDate(c.created_at)}"`).join('\n');
+      filename = `chesikaki_campaigns_${new Date().toISOString().split('T')[0]}.csv`;
+    }
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    showToast('CSV exported ✅', 'success');
+  }
+
+  function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('sidebarOverlay').classList.toggle('show'); }
+  function closeSidebar() { document.getElementById('sidebar').classList.remove('open'); document.getElementById('sidebarOverlay').classList.remove('show'); }
+  init();
+</script>
+</body>
+</html>

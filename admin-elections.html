@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Elections — Admin | Chesikaki Comrades</title>
+  
+  <link rel="icon" href="/favicon.ico" sizes="32x32 16x16" type="image/x-icon" />
+  <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --blue: #2563EB; --blue-dk: #1E3A8A; --green: #16A34A; --orange: #F59E0B; --red: #DC2626; --bg: #F3F4F6; --white: #ffffff; --gray: #6B7280; --gray-lt: #E5E7EB; --sidebar: 240px; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: #111827; }
+    .layout { display: flex; min-height: 100vh; }
+
+    /* ── SIDEBAR ── */
+    .sidebar { width: var(--sidebar); background: #0F172A; color: #fff; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 200; transition: transform 0.3s; }
+    .sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; gap: 10px; }
+    .sidebar-logo-icon { width: 36px; height: 36px; background: var(--blue); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .sidebar-logo-icon i { font-size: 16px; }
+    .sidebar-logo-text { font-size: 13px; font-weight: 700; }
+    .sidebar-logo-sub { font-size: 11px; opacity: 0.5; }
+    .admin-badge { background: var(--blue); color: #fff; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 7px; border-radius: 4px; margin-left: 4px; }
+    .sidebar-nav { flex: 1; padding: 16px 12px; overflow-y: auto; }
+    .nav-section-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255,255,255,0.3); padding: 12px 8px 6px; margin-top: 8px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; text-decoration: none; color: rgba(255,255,255,0.65); font-size: 14px; font-weight: 500; transition: background 0.15s; margin-bottom: 2px; cursor: pointer; border: none; background: none; width: 100%; text-align: left; }
+    .nav-item i { width: 18px; text-align: center; font-size: 15px; }
+    .nav-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .nav-item.active { background: var(--blue); color: #fff; font-weight: 600; }
+    .nav-item .badge { margin-left: auto; background: var(--red); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 10px; }
+    .sidebar-divider { border: none; border-top: 1px solid rgba(255,255,255,0.08); margin: 8px 12px; }
+    .sidebar-footer { padding: 16px 12px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .sidebar-user { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 8px; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--blue); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0; overflow: hidden; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .sidebar-user-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar-user-role { font-size: 11px; color: rgba(255,255,255,0.4); }
+    .btn-signout { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 8px; font-size: 13px; color: rgba(255,255,255,0.5); background: none; border: none; cursor: pointer; width: 100%; transition: background 0.15s; }
+    .btn-signout:hover { background: rgba(220,38,38,0.2); color: #FCA5A5; }
+    .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 150; }
+
+    /* ── MAIN ── */
+    .main { margin-left: var(--sidebar); flex: 1; display: flex; flex-direction: column; }
+    .topbar { background: var(--white); border-bottom: 1px solid var(--gray-lt); padding: 0 28px; height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .menu-toggle { display: none; background: none; border: none; cursor: pointer; font-size: 18px; color: var(--gray); }
+    .page-title { font-size: 18px; font-weight: 700; }
+    .page-subtitle { font-size: 13px; color: var(--gray); margin-top: 1px; }
+    .btn-primary { padding: 10px 20px; background: var(--blue); color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif; display: flex; align-items: center; gap: 7px; transition: background 0.15s; }
+    .btn-primary:hover { background: var(--blue-dk); }
+    .page-content { padding: 28px; flex: 1; }
+
+    /* TABS */
+    .tabs { display: flex; gap: 4px; background: var(--white); border: 1px solid var(--gray-lt); border-radius: 10px; padding: 4px; width: fit-content; margin-bottom: 24px; }
+    .tab-btn { padding: 8px 20px; border-radius: 7px; font-size: 14px; font-weight: 600; border: none; cursor: pointer; background: none; color: var(--gray); transition: all 0.15s; font-family: 'Inter', sans-serif; }
+    .tab-btn.active { background: var(--blue); color: #fff; }
+
+    /* ELECTION CARDS */
+    .elections-list { display: flex; flex-direction: column; gap: 20px; }
+    .elec-card { background: var(--white); border-radius: 14px; border: 1px solid var(--gray-lt); overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.04); }
+    .elec-card-header { padding: 20px 22px; border-bottom: 1px solid var(--gray-lt); display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+    .elec-title { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+    .elec-desc { font-size: 13px; color: var(--gray); margin-bottom: 6px; font-style: italic; }
+    .elec-meta { display: flex; gap: 18px; font-size: 13px; color: var(--gray); flex-wrap: wrap; }
+    .elec-meta span { display: flex; align-items: center; gap: 5px; }
+    .elec-header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+    .status-badge { display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+    .status-open { background: #F0FDF4; color: var(--green); }
+    .status-upcoming { background: #FFFBEB; color: #D97706; }
+    .status-closed { background: var(--bg); color: var(--gray); }
+
+    .btn-sm { padding: 6px 12px; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer; border: none; font-family: 'Inter', sans-serif; transition: all 0.15s; display: inline-flex; align-items: center; gap: 5px; }
+    .btn-open    { background: #F0FDF4; color: var(--green); }
+    .btn-open:hover    { background: var(--green); color: #fff; }
+    .btn-close-e { background: #FEF2F2; color: var(--red); }
+    .btn-close-e:hover { background: var(--red); color: #fff; }
+    .btn-edit-e  { background: #EFF6FF; color: var(--blue); }
+    .btn-edit-e:hover  { background: var(--blue); color: #fff; }
+    .btn-add-cand { background: #F5F3FF; color: #7C3AED; }
+    .btn-add-cand:hover { background: #7C3AED; color: #fff; }
+    .btn-delete-e { background: #FEF2F2; color: var(--red); }
+    .btn-delete-e:hover { background: var(--red); color: #fff; }
+
+    /* CANDIDATES GRID */
+    .elec-body { padding: 18px 22px; }
+    .candidates-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--gray); margin-bottom: 14px; }
+    .cand-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+
+    /* Candidate card — rich version with photo */
+    .cand-card {
+      background: var(--white); border: 1.5px solid var(--gray-lt); border-radius: 14px;
+      overflow: hidden; position: relative; transition: box-shadow 0.15s;
+    }
+    .cand-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+    .cand-photo-wrap {
+      width: 100%; height: 130px; background: linear-gradient(135deg, #EFF6FF, #E0E7FF);
+      display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden;
+    }
+    .cand-photo-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .cand-photo-initials {
+      width: 64px; height: 64px; border-radius: 50%;
+      background: var(--blue-dk); color: #fff;
+      font-size: 22px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .cand-votes-badge {
+      position: absolute; top: 8px; right: 8px;
+      background: var(--blue-dk); color: #fff;
+      font-size: 11px; font-weight: 700;
+      padding: 3px 8px; border-radius: 12px;
+    }
+    .cand-body { padding: 12px 14px 14px; }
+    .cand-name { font-size: 14px; font-weight: 700; color: #111827; margin-bottom: 2px; }
+    .cand-position { font-size: 12px; color: var(--blue); font-weight: 600; margin-bottom: 6px; }
+    .cand-bio { font-size: 12px; color: var(--gray); line-height: 1.5; margin-bottom: 10px; }
+    .cand-result-bar { height: 5px; background: var(--gray-lt); border-radius: 3px; overflow: hidden; margin-bottom: 4px; }
+    .cand-result-fill { height: 100%; border-radius: 3px; background: var(--blue); transition: width 0.6s ease; }
+    .cand-result-pct { font-size: 11px; color: var(--gray); }
+    .cand-actions { display: flex; gap: 6px; padding: 10px 14px; border-top: 1px solid var(--gray-lt); background: #FAFAFA; }
+    .btn-cand-edit { flex: 1; padding: 6px 0; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; border: none; font-family: 'Inter', sans-serif; background: #EFF6FF; color: var(--blue); transition: all 0.15s; }
+    .btn-cand-edit:hover { background: var(--blue); color: #fff; }
+    .btn-cand-del { flex: 1; padding: 6px 0; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; border: none; font-family: 'Inter', sans-serif; background: #FEF2F2; color: var(--red); transition: all 0.15s; }
+    .btn-cand-del:hover { background: var(--red); color: #fff; }
+
+    .empty-small { font-size: 13px; color: var(--gray); padding: 12px 0; }
+
+    /* MODALS */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 500; align-items: flex-start; justify-content: center; padding: 24px 16px; overflow-y: auto; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: var(--white); border-radius: 20px; padding: 28px; width: 100%; max-width: 520px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); animation: modalIn 0.2s ease; margin: auto; }
+    @keyframes modalIn { from { opacity:0; transform:scale(0.95) translateY(10px); } to { opacity:1; transform:scale(1) translateY(0); } }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+    .modal-title { font-size: 18px; font-weight: 700; }
+    .modal-close { background: none; border: none; cursor: pointer; color: var(--gray); font-size: 20px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px; transition: background 0.15s; }
+    .modal-close:hover { background: var(--bg); color: #111827; }
+
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px; }
+    input[type="text"], input[type="date"], select, textarea {
+      width: 100%; padding: 11px 13px; border: 1.5px solid var(--gray-lt); border-radius: 10px;
+      font-size: 14px; font-family: 'Inter', sans-serif; outline: none; background: var(--white); color: #111827;
+    }
+    textarea { resize: vertical; min-height: 80px; }
+    input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .field-hint { font-size: 11px; color: var(--gray); margin-top: 4px; }
+
+    /* Photo upload zone */
+    .photo-upload-zone {
+      border: 2px dashed var(--gray-lt); border-radius: 12px; padding: 20px;
+      text-align: center; cursor: pointer; transition: all 0.2s; background: var(--bg); margin-bottom: 4px;
+      position: relative;
+    }
+    .photo-upload-zone:hover { border-color: var(--blue); background: #EFF6FF; }
+    .photo-upload-zone.has-preview { border-style: solid; border-color: var(--blue); padding: 0; overflow: hidden; }
+    .photo-upload-zone img { width: 100%; height: 160px; object-fit: cover; display: block; }
+    .photo-upload-zone input[type="file"] { display: none; }
+    .photo-upload-placeholder { pointer-events: none; }
+    .photo-upload-placeholder i { font-size: 28px; color: var(--gray); display: block; margin-bottom: 8px; }
+    .photo-upload-placeholder p { font-size: 13px; color: var(--gray); margin-bottom: 4px; }
+    .photo-upload-placeholder span { font-size: 11px; color: var(--gray); }
+    .photo-change-btn {
+      position: absolute; bottom: 8px; right: 8px;
+      background: rgba(0,0,0,0.6); color: #fff;
+      border: none; border-radius: 6px; padding: 4px 10px;
+      font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+
+    /* Upload progress */
+    .upload-progress { height: 5px; background: var(--gray-lt); border-radius: 3px; overflow: hidden; margin-top: 8px; display: none; }
+    .upload-progress.show { display: block; }
+    .upload-prog-fill { height: 100%; background: var(--blue); border-radius: 3px; transition: width 0.3s; width: 0%; }
+
+    .modal-actions { display: flex; gap: 10px; margin-top: 22px; }
+    .btn-cancel { flex: 1; padding: 12px; border: 1.5px solid var(--gray-lt); border-radius: 10px; background: none; font-size: 14px; font-weight: 600; cursor: pointer; color: #374151; font-family: 'Inter', sans-serif; transition: background 0.15s; }
+    .btn-cancel:hover { background: var(--bg); }
+    .btn-save { flex: 2; padding: 12px; background: var(--blue); color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background 0.15s; }
+    .btn-save:hover { background: var(--blue-dk); }
+    .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+    .spinner { width: 15px; height: 15px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .empty-state { text-align: center; padding: 52px 16px; color: var(--gray); }
+    .empty-state i { font-size: 40px; margin-bottom: 14px; opacity: 0.35; display: block; }
+    .empty-state h3 { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+    .empty-state p { font-size: 13px; }
+
+    #cc-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: 500; box-shadow: 0 4px 16px rgba(0,0,0,0.2); z-index: 9999; max-width: 90vw; text-align: center; display: none; }
+
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); } .sidebar.open { transform: translateX(0); }
+      .sidebar-overlay.show { display: block; } .main { margin-left: 0; }
+      .menu-toggle { display: block; } .page-content { padding: 20px 16px; }
+      .form-row { grid-template-columns: 1fr; } .cand-grid { grid-template-columns: 1fr 1fr; }
+      .elec-header-right { flex-direction: column; align-items: flex-end; }
+    }
+    @media (max-width: 420px) { .cand-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <!-- ADMIN SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon"><i class="fa-solid fa-shield-halved"></i></div>
+      <div>
+        <div class="sidebar-logo-text">Chesikaki <span class="admin-badge">Admin</span></div>
+        <div class="sidebar-logo-sub">Management Panel</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Overview</div>
+      <a href="admin-dashboard.html" class="nav-item "><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+
+      <div class="nav-section-label">Management</div>
+      <a href="admin-users.html" class="nav-item "><i class="fa-solid fa-users"></i> Users <span class="badge" id="pendingBadge" style="display:none">0</span></a>
+      <a href="admin-campaigns.html" class="nav-item "><i class="fa-solid fa-hand-holding-heart"></i> Campaigns</a>
+      <a href="admin-elections.html" class="nav-item active"><i class="fa-solid fa-ballot-check"></i> Elections</a>
+      <a href="admin-reports.html" class="nav-item "><i class="fa-solid fa-chart-bar"></i> Reports</a>
+
+      <div class="nav-section-label">Content</div>
+      <a href="admin-media.html" class="nav-item "><i class="fa-solid fa-photo-film"></i> Media Hub</a>
+      <a href="documents.html" class="nav-item" target="_blank"><i class="fa-solid fa-folder-open"></i> Documents <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;margin-left:auto;opacity:0.5;"></i></a>
+      <a href="gallery.html" class="nav-item" target="_blank"><i class="fa-solid fa-images"></i> Gallery <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;margin-left:auto;opacity:0.5;"></i></a>
+
+      <div class="nav-section-label">System</div>
+      <a href="admin-settings.html" class="nav-item "><i class="fa-solid fa-gear"></i> Settings & Announcements</a>
+
+      <hr class="sidebar-divider" />
+      <a href="dashboard.html" class="nav-item"><i class="fa-solid fa-arrow-left"></i> Member View</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar" id="sidebarAvatar">A</div>
+        <div>
+          <div class="sidebar-user-name" id="sidebarName">Admin</div>
+          <div class="sidebar-user-role">Administrator</div>
+        </div>
+      </div>
+      <button class="btn-signout" onclick="signOut()"><i class="fa-solid fa-right-from-bracket"></i> Sign Out</button>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+        <div><div class="page-title">Elections</div><div class="page-subtitle">Create elections, manage candidates & results</div></div>
+      </div>
+      <button class="btn-primary" onclick="openElecModal()"><i class="fa-solid fa-plus"></i> New Election</button>
+    </header>
+
+    <div class="page-content">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('active', this)"><i class="fa-solid fa-circle-dot" style="color:#16A34A;margin-right:4px;"></i> Active & Upcoming</button>
+        <button class="tab-btn" onclick="switchTab('closed', this)"><i class="fa-solid fa-lock" style="margin-right:4px;"></i> Closed & Results</button>
+      </div>
+      <div id="tab-active"><div class="elections-list" id="activeElections"><div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i><h3>Loading...</h3></div></div></div>
+      <div id="tab-closed" style="display:none;"><div class="elections-list" id="closedElections"><div class="empty-state"><i class="fa-solid fa-lock"></i><h3>Loading...</h3></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── ELECTION CREATE/EDIT MODAL ── -->
+<div class="modal-overlay" id="elecModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="elecModalTitle">New Election</div>
+      <button class="modal-close" onclick="closeElecModal()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="form-group">
+      <label>Election Title <span style="color:var(--red);">*</span></label>
+      <input type="text" id="elecTitle" placeholder="e.g. Chairman Election 2025" />
+    </div>
+    <div class="form-group">
+      <label>Description <span style="font-weight:400;color:var(--gray);">(optional)</span></label>
+      <textarea id="elecDesc" placeholder="Brief description of this election and what position is being contested..." style="min-height:70px;"></textarea>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Start Date <span style="color:var(--red);">*</span></label>
+        <input type="date" id="elecStart" />
+      </div>
+      <div class="form-group">
+        <label>End Date <span style="color:var(--red);">*</span></label>
+        <input type="date" id="elecEnd" />
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeElecModal()">Cancel</button>
+      <button class="btn-save" id="saveElecBtn" onclick="saveElection()">
+        <i class="fa-solid fa-ballot-check"></i> <span id="saveElecBtnText">Create Election</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── CANDIDATE ADD/EDIT MODAL ── -->
+<div class="modal-overlay" id="candModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="candModalTitle">Add Candidate</div>
+      <button class="modal-close" onclick="closeCandModal()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <!-- Photo upload -->
+    <div class="form-group">
+      <label>Candidate Photo <span style="font-weight:400;color:var(--gray);">(optional)</span></label>
+      <div class="photo-upload-zone" id="photoZone" onclick="document.getElementById('candPhoto').click()">
+        <div class="photo-upload-placeholder" id="photoPlaceholder">
+          <i class="fa-solid fa-camera"></i>
+          <p>Click to upload a photo</p>
+          <span>JPG, PNG · Max 3MB · Recommended 400×400px</span>
+        </div>
+        <input type="file" id="candPhoto" accept="image/jpeg,image/png,image/webp" onchange="photoSelected(this)" />
+        <button class="photo-change-btn" id="photoChangeBtn" style="display:none;z-index:10;position:relative;" onclick="event.stopPropagation();document.getElementById('candPhoto').click()">
+          <i class="fa-solid fa-camera"></i> Change
+        </button>
+      </div>
+      <div class="upload-progress" id="photoProgress">
+        <div class="upload-prog-fill" id="photoProgFill"></div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Member <span style="color:var(--red);">*</span></label>
+      <select id="candUser"><option value="">-- Select a member --</option></select>
+    </div>
+    <div class="form-group">
+      <label>Position / Running For <span style="color:var(--red);">*</span></label>
+      <input type="text" id="candPosition" placeholder="e.g. Chairman, Secretary, Treasurer" />
+    </div>
+    <div class="form-group">
+      <label>Bio / Manifesto <span style="font-weight:400;color:var(--gray);">(optional)</span></label>
+      <textarea id="candBio" placeholder="Brief background, vision, or campaign message (max 300 characters)..." maxlength="300"></textarea>
+      <div class="field-hint"><span id="bioCharCount">0</span>/300 characters</div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeCandModal()">Cancel</button>
+      <button class="btn-save" id="saveCandBtn" onclick="saveCandidate()">
+        <i class="fa-solid fa-user-plus"></i> <span id="saveCandBtnText">Add Candidate</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="cc-toast"></div>
+<script src="supabase.js"></script>
+<script>
+  let currentUser   = null;
+  let allMembers    = [];
+  let editingElecId = null;   // null = create, string = editing
+  let editingCandId = null;   // null = add, string = editing
+  let activeCandElectionId = null;
+  let selectedPhotoFile = null;
+  let currentPhotoUrl   = null;  // existing URL when editing
+
+  // ── INIT ──────────────────────────────────────────────────
+  async function init() {
+    currentUser = await initPage(['admin', 'treasurer']);
+    if (!currentUser) return;
+
+    // Load pending badge
+    const { count: pendingCount } = await sb.from('users').select('id', { count: 'exact', head: true }).eq('status', 'pending');
+    if (pendingCount > 0) {
+      document.getElementById('pendingBadge').style.display = 'inline-block';
+      document.getElementById('pendingBadge').textContent = pendingCount;
+    }
+
+    // Load members for candidate dropdown
+    const { data: members } = await sb.from('users').select('id, full_name').eq('status', 'active').order('full_name');
+    allMembers = members || [];
+
+    // Bio char counter
+    document.getElementById('candBio').addEventListener('input', function() {
+      document.getElementById('bioCharCount').textContent = this.value.length;
+    });
+
+    await loadActiveElections();
+  }
+
+  // ── TABS ──────────────────────────────────────────────────
+  function switchTab(tab, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-active').style.display = tab === 'active' ? 'block' : 'none';
+    document.getElementById('tab-closed').style.display = tab === 'closed' ? 'block' : 'none';
+    if (tab === 'closed') loadClosedElections();
+  }
+
+  // ── BUILD ELECTION CARD HTML ───────────────────────────────
+  async function buildElectionCard(e, isActive) {
+    const { data: candidates } = await sb
+      .from('candidates')
+      .select('*, users!user_id(full_name, avatar_url)')
+      .eq('election_id', e.id);
+    const { data: voteCounts } = await sb
+      .from('votes').select('candidate_id').eq('election_id', e.id);
+
+    const countMap = {};
+    (voteCounts || []).forEach(v => { countMap[v.candidate_id] = (countMap[v.candidate_id] || 0) + 1; });
+    const totalVotes = (voteCounts || []).length;
+
+    const statusMap = {
+      open:     '<span class="status-badge status-open"><i class="fa-solid fa-circle-dot"></i> Open</span>',
+      upcoming: '<span class="status-badge status-upcoming"><i class="fa-solid fa-clock"></i> Upcoming</span>',
+      closed:   '<span class="status-badge status-closed"><i class="fa-solid fa-lock"></i> Closed</span>'
+    };
+
+    // Candidate cards
+    const candsHtml = (candidates || []).length === 0
+      ? '<p class="empty-small">No candidates yet.</p>'
+      : (candidates || []).map(c => {
+          const votes = countMap[c.id] || 0;
+          const pct   = totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0;
+          const initials = (c.users?.full_name || '?').split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+          const photoHtml = c.photo_url
+            ? `<img src="${sanitise(c.photo_url)}" alt="${sanitise(c.users?.full_name || '')}" />`
+            : `<div class="cand-photo-initials">${sanitise(initials)}</div>`;
+
+          const actionBtns = isActive
+            ? `<div class="cand-actions">
+                <button class="btn-cand-edit" onclick="openEditCandModal('${c.id}','${e.id}')"><i class="fa-solid fa-pen"></i> Edit</button>
+                <button class="btn-cand-del"  onclick="removeCandidate('${c.id}','${e.id}')"><i class="fa-solid fa-trash"></i> Remove</button>
+               </div>`
+            : '';
+
+          return `
+            <div class="cand-card">
+              <div class="cand-photo-wrap">
+                ${photoHtml}
+                ${!isActive ? `<span class="cand-votes-badge">${votes} vote${votes!==1?'s':''}</span>` : ''}
+              </div>
+              <div class="cand-body">
+                <div class="cand-name">${sanitise(c.users?.full_name || 'Unknown')}</div>
+                <div class="cand-position">${sanitise(c.position || '')}</div>
+                ${c.manifesto ? `<div class="cand-bio">${sanitise(truncate(c.manifesto, 100))}</div>` : ''}
+                ${!isActive ? `
+                  <div class="cand-result-bar"><div class="cand-result-fill" style="width:${pct}%;"></div></div>
+                  <div class="cand-result-pct">${pct}% · ${votes} vote${votes!==1?'s':''}</div>
+                ` : `<div style="font-size:12px;color:var(--gray);">${isActive ? '' : ''}</div>`}
+              </div>
+              ${actionBtns}
+            </div>`;
+        }).join('');
+
+    // Winner banner for closed elections
+    let winnerBanner = '';
+    if (!isActive && totalVotes > 0) {
+      let winnerId = null, maxV = -1;
+      Object.entries(countMap).forEach(([cid, cnt]) => { if (cnt > maxV) { maxV = cnt; winnerId = cid; } });
+      const winner = (candidates || []).find(c => c.id === winnerId);
+      if (winner) {
+        winnerBanner = `
+          <div style="display:flex;align-items:center;gap:8px;padding:10px 22px;background:#F0FDF4;border-top:1px solid #BBF7D0;font-size:13px;font-weight:600;color:var(--green);">
+            <i class="fa-solid fa-trophy"></i>
+            Winner: ${sanitise(winner.users?.full_name || 'Unknown')} · ${maxV} vote${maxV!==1?'s':''}
+            <span style="margin-left:auto;font-weight:400;color:var(--gray);">${totalVotes} total votes cast</span>
+          </div>`;
+      }
+    }
+
+    return `
+      <div class="elec-card" id="elecCard-${e.id}">
+        <div class="elec-card-header">
+          <div style="flex:1;min-width:0;">
+            <div class="elec-title">${sanitise(e.title)}</div>
+            ${e.description ? `<div class="elec-desc">${sanitise(e.description)}</div>` : ''}
+            <div class="elec-meta">
+              <span><i class="fa-regular fa-calendar"></i> ${formatDate(e.start_date)} → ${formatDate(e.end_date)}</span>
+              <span><i class="fa-solid fa-users"></i> ${(candidates||[]).length} candidate${(candidates||[]).length!==1?'s':''}</span>
+              <span><i class="fa-solid fa-check-to-slot"></i> ${totalVotes} vote${totalVotes!==1?'s':''}</span>
+            </div>
+          </div>
+          <div class="elec-header-right">
+            ${statusMap[e.status] || ''}
+            ${isActive ? `
+              <button class="btn-sm btn-edit-e" onclick="openEditElecModal('${e.id}')"><i class="fa-solid fa-pen"></i> Edit</button>
+              ${e.status === 'upcoming' ? `<button class="btn-sm btn-open" onclick="openElection('${e.id}')"><i class="fa-solid fa-play"></i> Open</button>` : ''}
+              ${e.status === 'open' ? `<button class="btn-sm btn-close-e" onclick="closeElection('${e.id}')"><i class="fa-solid fa-lock"></i> Close</button>` : ''}
+              <button class="btn-sm btn-add-cand" onclick="openAddCandModal('${e.id}')"><i class="fa-solid fa-user-plus"></i> Add Candidate</button>
+              <button class="btn-sm btn-delete-e" onclick="deleteElection('${e.id}')"><i class="fa-solid fa-trash"></i></button>
+            ` : `
+              <button class="btn-sm btn-delete-e" onclick="deleteElection('${e.id}')"><i class="fa-solid fa-trash"></i> Delete</button>
+            `}
+          </div>
+        </div>
+        <div class="elec-body">
+          <div class="candidates-label">Candidates${!isActive ? ' & Results' : ''}</div>
+          <div class="cand-grid">${candsHtml}</div>
+        </div>
+        ${winnerBanner}
+      </div>`;
+  }
+
+  async function loadActiveElections() {
+    const container = document.getElementById('activeElections');
+    container.innerHTML = '<div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i><h3>Loading...</h3></div>';
+    const { data } = await sb.from('elections').select('*').in('status', ['open','upcoming']).order('start_date', { ascending: false });
+    if (!data || !data.length) {
+      container.innerHTML = '<div class="empty-state"><i class="fa-solid fa-ballot-check"></i><h3>No active elections</h3><p>Click "New Election" to create one.</p></div>';
+      return;
+    }
+    const cards = await Promise.all(data.map(e => buildElectionCard(e, true)));
+    container.innerHTML = cards.join('');
+  }
+
+  async function loadClosedElections() {
+    const container = document.getElementById('closedElections');
+    container.innerHTML = '<div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i><h3>Loading...</h3></div>';
+    const { data } = await sb.from('elections').select('*').eq('status', 'closed').order('end_date', { ascending: false });
+    if (!data || !data.length) {
+      container.innerHTML = '<div class="empty-state"><i class="fa-solid fa-lock"></i><h3>No closed elections</h3><p>Results will appear here once elections close.</p></div>';
+      return;
+    }
+    const cards = await Promise.all(data.map(e => buildElectionCard(e, false)));
+    container.innerHTML = cards.join('');
+  }
+
+  // ── ELECTION CRUD ──────────────────────────────────────────
+  function openElecModal() {
+    editingElecId = null;
+    document.getElementById('elecModalTitle').textContent = 'New Election';
+    document.getElementById('saveElecBtnText').textContent = 'Create Election';
+    document.getElementById('elecTitle').value = '';
+    document.getElementById('elecDesc').value = '';
+    document.getElementById('elecStart').value = '';
+    document.getElementById('elecEnd').value = '';
+    document.getElementById('elecModal').classList.add('show');
+  }
+
+  async function openEditElecModal(id) {
+    const { data: e } = await sb.from('elections').select('*').eq('id', id).single();
+    if (!e) { showToast('Could not load election', 'error'); return; }
+    editingElecId = id;
+    document.getElementById('elecModalTitle').textContent = 'Edit Election';
+    document.getElementById('saveElecBtnText').textContent = 'Save Changes';
+    document.getElementById('elecTitle').value = e.title || '';
+    document.getElementById('elecDesc').value = e.description || '';
+    document.getElementById('elecStart').value = e.start_date ? e.start_date.split('T')[0] : '';
+    document.getElementById('elecEnd').value = e.end_date ? e.end_date.split('T')[0] : '';
+    document.getElementById('elecModal').classList.add('show');
+  }
+
+  function closeElecModal() { document.getElementById('elecModal').classList.remove('show'); editingElecId = null; }
+
+  async function saveElection() {
+    const title = document.getElementById('elecTitle').value.trim();
+    const desc  = document.getElementById('elecDesc').value.trim();
+    const start = document.getElementById('elecStart').value;
+    const end   = document.getElementById('elecEnd').value;
+    const btn   = document.getElementById('saveElecBtn');
+
+    if (!title)       { showToast('Enter an election title', 'error'); return; }
+    if (!start || !end) { showToast('Set start and end dates', 'error'); return; }
+    if (new Date(end) <= new Date(start)) { showToast('End date must be after start date', 'error'); return; }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Saving...';
+
+    try {
+      if (editingElecId) {
+        // Update
+        const { error } = await sb.from('elections').update({ title, description: desc, start_date: start, end_date: end }).eq('id', editingElecId);
+        if (error) throw error;
+        showToast('Election updated ✅', 'success');
+      } else {
+        // Create
+        const status = new Date(start) <= new Date() ? 'open' : 'upcoming';
+        const { error } = await sb.from('elections').insert({ title, description: desc, start_date: start, end_date: end, status, created_by: currentUser.id });
+        if (error) throw error;
+        await notifyAllMembers(`New election: "${title}" — voting ${status === 'open' ? 'is now open!' : `starts ${formatDate(start)}`}`, 'election');
+        showToast('Election created ✅', 'success');
+      }
+      closeElecModal();
+      await loadActiveElections();
+    } catch (err) {
+      showToast('Failed to save election: ' + handleSbError(err), 'error');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-ballot-check"></i> <span id="saveElecBtnText">${editingElecId ? 'Save Changes' : 'Create Election'}</span>`;
+    }
+  }
+
+  async function openElection(id) {
+    if (!confirm('Open this election for voting now?')) return;
+    await sb.from('elections').update({ status: 'open' }).eq('id', id);
+    const { data: e } = await sb.from('elections').select('title').eq('id', id).single();
+    if (e) await notifyAllMembers(`Election "${e.title}" is now open for voting! Cast your vote.`, 'election');
+    showToast('Election opened ✅', 'success');
+    await loadActiveElections();
+  }
+
+  async function closeElection(id) {
+    if (!confirm('Close this election? Voting ends immediately.')) return;
+    await sb.from('elections').update({ status: 'closed' }).eq('id', id);
+    const { data: e } = await sb.from('elections').select('title').eq('id', id).single();
+    if (e) await notifyAllMembers(`Election "${e.title}" has closed. Results are now available!`, 'election');
+    showToast('Election closed', 'warning');
+    await loadActiveElections();
+  }
+
+  async function deleteElection(id) {
+    if (!confirm('Delete this election? This will also delete all votes and candidates. This cannot be undone.')) return;
+    await sb.from('votes').delete().eq('election_id', id);
+    await sb.from('candidates').delete().eq('election_id', id);
+    const { error } = await sb.from('elections').delete().eq('id', id);
+    if (error) { showToast('Failed to delete election', 'error'); return; }
+    showToast('Election deleted', 'warning');
+    await loadActiveElections();
+    await loadClosedElections();
+  }
+
+  // ── CANDIDATE CRUD ─────────────────────────────────────────
+  function resetCandModal() {
+    selectedPhotoFile = null;
+    currentPhotoUrl   = null;
+    editingCandId     = null;
+    // Reset photo zone
+    const zone = document.getElementById('photoZone');
+    zone.classList.remove('has-preview');
+    zone.style.backgroundImage = '';
+    const placeholder = document.getElementById('photoPlaceholder');
+    placeholder.style.display = 'block';
+    document.getElementById('photoChangeBtn').style.display = 'none';
+    document.getElementById('candPhoto').value = '';
+    // Reset img inside zone if any
+    const existingImg = zone.querySelector('img');
+    if (existingImg) existingImg.remove();
+    // Reset fields
+    document.getElementById('candUser').innerHTML = '<option value="">-- Select a member --</option>' +
+      allMembers.map(m => `<option value="${m.id}">${sanitise(m.full_name)}</option>`).join('');
+    document.getElementById('candPosition').value = '';
+    document.getElementById('candBio').value = '';
+    document.getElementById('bioCharCount').textContent = '0';
+    document.getElementById('photoProgress').classList.remove('show');
+    document.getElementById('photoProgFill').style.width = '0%';
+  }
+
+  function openAddCandModal(electionId) {
+    activeCandElectionId = electionId;
+    resetCandModal();
+    document.getElementById('candModalTitle').textContent = 'Add Candidate';
+    document.getElementById('saveCandBtnText').textContent = 'Add Candidate';
+    document.getElementById('saveCandBtn').innerHTML = '<i class="fa-solid fa-user-plus"></i> <span id="saveCandBtnText">Add Candidate</span>';
+    document.getElementById('candUser').disabled = false;
+    document.getElementById('candModal').classList.add('show');
+  }
+
+  async function openEditCandModal(candId, electionId) {
+    activeCandElectionId = electionId;
+    editingCandId = candId;
+    resetCandModal();
+
+    const { data: c } = await sb
+      .from('candidates')
+      .select('*, users!user_id(full_name)')
+      .eq('id', candId)
+      .single();
+    if (!c) { showToast('Could not load candidate', 'error'); return; }
+
+    document.getElementById('candModalTitle').textContent = 'Edit Candidate';
+    document.getElementById('saveCandBtnText').textContent = 'Save Changes';
+
+    // Set member dropdown — lock it (can't change which member is the candidate)
+    document.getElementById('candUser').innerHTML = `<option value="${c.user_id}" selected>${sanitise(c.users?.full_name || '')}</option>`;
+    document.getElementById('candUser').disabled = true;
+
+    document.getElementById('candPosition').value = c.position || '';
+    document.getElementById('candBio').value = c.manifesto || '';
+    document.getElementById('bioCharCount').textContent = (c.manifesto || '').length;
+
+    // Show existing photo
+    if (c.photo_url) {
+      currentPhotoUrl = c.photo_url;
+      showPhotoPreview(c.photo_url);
+    }
+
+    document.getElementById('candModal').classList.add('show');
+  }
+
+  function closeCandModal() {
+    document.getElementById('candModal').classList.remove('show');
+    activeCandElectionId = null;
+    editingCandId = null;
+    selectedPhotoFile = null;
+  }
+
+  // ── PHOTO HANDLING ─────────────────────────────────────────
+  function photoSelected(input) {
+    const file = input.files[0];
+    if (!file) return;
+    if (file.size > 3 * 1024 * 1024) { showToast('Photo too large. Max 3MB.', 'error'); return; }
+    selectedPhotoFile = file;
+    const url = URL.createObjectURL(file);
+    showPhotoPreview(url);
+  }
+
+  function showPhotoPreview(url) {
+    const zone = document.getElementById('photoZone');
+    zone.classList.add('has-preview');
+    // Remove old img
+    const old = zone.querySelector('img');
+    if (old) old.remove();
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = 'Candidate photo preview';
+    zone.insertBefore(img, zone.lastElementChild);
+    document.getElementById('photoPlaceholder').style.display = 'none';
+    document.getElementById('photoChangeBtn').style.display = 'block';
+  }
+
+  async function uploadCandidatePhoto(candId) {
+    if (!selectedPhotoFile) return currentPhotoUrl; // return existing URL if no new file
+
+    const ext   = selectedPhotoFile.name.split('.').pop().toLowerCase();
+    const path  = `candidates/${candId}_${Date.now()}.${ext}`;
+    const progEl = document.getElementById('photoProgress');
+    const fillEl = document.getElementById('photoProgFill');
+
+    progEl.classList.add('show');
+    fillEl.style.width = '20%';
+
+    const { error } = await sb.storage
+      .from('avatars')
+      .upload(path, selectedPhotoFile, {
+        upsert:       true,
+        cacheControl: '3600',
+        contentType:  selectedPhotoFile.type
+      });
+
+    if (error) {
+      progEl.classList.remove('show');
+      throw new Error('Photo upload failed: ' + error.message);
+    }
+
+    fillEl.style.width = '80%';
+    const { data: urlData } = sb.storage.from('avatars').getPublicUrl(path);
+    fillEl.style.width = '100%';
+
+    // Hide progress bar after a moment
+    setTimeout(() => {
+      progEl.classList.remove('show');
+      fillEl.style.width = '0%';
+    }, 1200);
+
+    return urlData.publicUrl;
+  }
+
+  // ── SAVE CANDIDATE ─────────────────────────────────────────
+  async function saveCandidate() {
+    const userId   = document.getElementById('candUser').value;
+    const position = document.getElementById('candPosition').value.trim();
+    const bio      = document.getElementById('candBio').value.trim();
+    const btn      = document.getElementById('saveCandBtn');
+
+    if (!editingCandId && !userId)   { showToast('Select a member', 'error'); return; }
+    if (!position)                    { showToast('Enter the position being contested', 'error'); return; }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Saving...';
+
+    try {
+      if (editingCandId) {
+        // Upload new photo if selected
+        const photoUrl = await uploadCandidatePhoto(editingCandId);
+        const { error } = await sb.from('candidates').update({
+          position,
+          manifesto:  bio,
+          photo_url:  photoUrl
+        }).eq('id', editingCandId);
+        if (error) throw error;
+        showToast('Candidate updated ✅', 'success');
+      } else {
+        // Check not already a candidate
+        const { data: existingRows, error: checkErr } = await sb
+          .from('candidates')
+          .select('id')
+          .eq('election_id', activeCandElectionId)
+          .eq('user_id', userId)
+          .limit(1);
+
+        if (checkErr) throw checkErr;
+        if (existingRows && existingRows.length > 0) {
+          showToast('This member is already a candidate in this election', 'error');
+          return;
+        }
+
+        // Insert first to get the UUID for photo path
+        const { data: newCand, error: insertErr } = await sb.from('candidates').insert({
+          election_id: activeCandElectionId,
+          user_id:     userId,
+          position,
+          manifesto:   bio,
+          created_by:  currentUser.id
+        }).select().single();
+        if (insertErr) throw insertErr;
+
+        // Upload photo using new candidate ID
+        if (selectedPhotoFile) {
+          const photoUrl = await uploadCandidatePhoto(newCand.id);
+          await sb.from('candidates').update({ photo_url: photoUrl }).eq('id', newCand.id);
+        }
+        showToast('Candidate added ✅', 'success');
+      }
+
+      closeCandModal();
+      await loadActiveElections();
+
+    } catch (err) {
+      showToast('Failed: ' + handleSbError(err), 'error');
+      console.error(err);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = editingCandId
+        ? '<i class="fa-solid fa-floppy-disk"></i> <span id="saveCandBtnText">Save Changes</span>'
+        : '<i class="fa-solid fa-user-plus"></i> <span id="saveCandBtnText">Add Candidate</span>';
+    }
+  }
+
+  async function removeCandidate(candId, electionId) {
+    if (!confirm('Remove this candidate? Their votes will also be deleted.')) return;
+    await sb.from('votes').delete().eq('candidate_id', candId);
+    await sb.from('candidates').delete().eq('id', candId);
+    showToast('Candidate removed', 'warning');
+    await loadActiveElections();
+  }
+
+  // ── SIDEBAR ────────────────────────────────────────────────
+  function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('sidebarOverlay').classList.toggle('show'); }
+  function closeSidebar()   { document.getElementById('sidebar').classList.remove('open'); document.getElementById('sidebarOverlay').classList.remove('show'); }
+
+  init();
+</script>
+</body>
+</html>

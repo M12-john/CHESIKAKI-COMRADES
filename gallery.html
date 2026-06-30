@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gallery — Chesikaki Comrades</title>
+  
+  <link rel="icon" href="/favicon.ico" sizes="32x32 16x16" type="image/x-icon" />
+  <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --blue: #2563EB; --blue-dk: #1E3A8A; --green: #16A34A;
+      --orange: #F59E0B; --red: #DC2626; --bg: #F3F4F6;
+      --white: #ffffff; --gray: #6B7280; --gray-lt: #E5E7EB; --sidebar: 240px;
+    }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: #111827; }
+    .layout { display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar { width: var(--sidebar); background: var(--blue-dk); color: #fff; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 200; transition: transform 0.3s; }
+    .sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 10px; }
+    .sidebar-logo-icon { width: 36px; height: 36px; background: rgba(255,255,255,0.15); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .sidebar-logo-icon i { font-size: 16px; }
+    .sidebar-logo-text { font-size: 13px; font-weight: 700; }
+    .sidebar-logo-sub { font-size: 11px; opacity: 0.6; }
+    .sidebar-nav { flex: 1; padding: 16px 12px; overflow-y: auto; }
+    .nav-section-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255,255,255,0.4); padding: 12px 8px 6px; margin-top: 8px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; text-decoration: none; color: rgba(255,255,255,0.75); font-size: 14px; font-weight: 500; transition: background 0.15s; margin-bottom: 2px; cursor: pointer; border: none; background: none; width: 100%; text-align: left; }
+    .nav-item i { width: 18px; text-align: center; font-size: 15px; }
+    .nav-item:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    .nav-item.active { background: rgba(255,255,255,0.15); color: #fff; font-weight: 600; }
+    .sidebar-footer { padding: 16px 12px; border-top: 1px solid rgba(255,255,255,0.1); }
+    .sidebar-user { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 8px; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0; }
+    .sidebar-user-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar-user-role { font-size: 11px; color: rgba(255,255,255,0.5); text-transform: capitalize; }
+    .btn-signout { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 8px; font-size: 13px; color: rgba(255,255,255,0.6); background: none; border: none; cursor: pointer; width: 100%; transition: background 0.15s; }
+    .btn-signout:hover { background: rgba(220,38,38,0.2); color: #FCA5A5; }
+    .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 150; }
+
+    /* Main */
+    .main { margin-left: var(--sidebar); flex: 1; display: flex; flex-direction: column; }
+    .topbar { background: var(--white); border-bottom: 1px solid var(--gray-lt); padding: 0 28px; height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .menu-toggle { display: none; background: none; border: none; cursor: pointer; font-size: 18px; color: var(--gray); }
+    .page-title { font-size: 18px; font-weight: 700; }
+    .page-subtitle { font-size: 13px; color: var(--gray); margin-top: 1px; }
+    .page-content { padding: 28px; flex: 1; }
+
+    /* Upload btn */
+    .btn-upload { padding: 10px 18px; background: var(--blue); color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif; display: flex; align-items: center; gap: 7px; transition: background 0.15s; }
+    .btn-upload:hover { background: var(--blue-dk); }
+
+    /* Filter chips */
+    .filter-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; align-items: center; }
+    .filter-label { font-size: 13px; font-weight: 600; color: var(--gray); }
+    .chip { padding: 7px 16px; border-radius: 20px; font-size: 13px; font-weight: 600; border: 1.5px solid var(--gray-lt); background: var(--white); color: var(--gray); cursor: pointer; transition: all 0.15s; }
+    .chip:hover { border-color: var(--blue); color: var(--blue); }
+    .chip.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+    /* Masonry-style gallery */
+    .gallery-grid { columns: 3 280px; gap: 16px; }
+    .gallery-item { break-inside: avoid; margin-bottom: 16px; border-radius: 12px; overflow: hidden; position: relative; cursor: pointer; background: var(--gray-lt); }
+    .gallery-item img { width: 100%; display: block; transition: transform 0.3s; }
+    .gallery-item:hover img { transform: scale(1.03); }
+    .gallery-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 50%); opacity: 0; transition: opacity 0.2s; display: flex; flex-direction: column; justify-content: flex-end; padding: 14px; }
+    .gallery-item:hover .gallery-overlay { opacity: 1; }
+    .gallery-caption { color: #fff; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .gallery-meta { color: rgba(255,255,255,0.7); font-size: 11px; display: flex; align-items: center; gap: 6px; }
+    .event-tag { display: inline-flex; align-items: center; gap: 4px; background: rgba(255,255,255,0.2); backdrop-filter: blur(4px); padding: 3px 8px; border-radius: 12px; font-size: 10px; font-weight: 700; color: #fff; position: absolute; top: 10px; left: 10px; }
+
+    /* Lightbox */
+    .lightbox { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
+    .lightbox.show { display: flex; }
+    .lightbox-inner { position: relative; max-width: 90vw; max-height: 90vh; }
+    .lightbox img { max-width: 100%; max-height: 80vh; border-radius: 12px; object-fit: contain; display: block; }
+    .lightbox-info { color: #fff; text-align: center; margin-top: 14px; }
+    .lightbox-caption { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+    .lightbox-meta { font-size: 13px; color: rgba(255,255,255,0.6); }
+    .lightbox-close { position: fixed; top: 20px; right: 24px; background: rgba(255,255,255,0.15); border: none; color: #fff; font-size: 20px; cursor: pointer; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: background 0.15s; }
+    .lightbox-close:hover { background: rgba(255,255,255,0.25); }
+    .lightbox-nav { position: fixed; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.15); border: none; color: #fff; font-size: 20px; cursor: pointer; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: background 0.15s; }
+    .lightbox-nav:hover { background: rgba(255,255,255,0.25); }
+    .lightbox-prev { left: 16px; }
+    .lightbox-next { right: 16px; }
+
+    /* Upload modal */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 500; align-items: center; justify-content: center; padding: 16px; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: var(--white); border-radius: 20px; padding: 28px; width: 100%; max-width: 460px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); animation: modalIn 0.2s ease; }
+    @keyframes modalIn { from { opacity:0; transform:scale(0.95); } to { opacity:1; transform:scale(1); } }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+    .modal-title { font-size: 18px; font-weight: 700; }
+    .modal-close { background: none; border: none; cursor: pointer; color: var(--gray); font-size: 18px; }
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px; }
+    input[type="text"], select { width: 100%; padding: 11px 13px; border: 1.5px solid var(--gray-lt); border-radius: 10px; font-size: 14px; font-family: 'Inter', sans-serif; outline: none; background: var(--white); }
+    input:focus, select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+
+    /* File drop zone */
+    .drop-zone { border: 2px dashed var(--gray-lt); border-radius: 12px; padding: 28px; text-align: center; cursor: pointer; transition: all 0.2s; }
+    .drop-zone:hover, .drop-zone.drag-over { border-color: var(--blue); background: #EFF6FF; }
+    .drop-zone i { font-size: 32px; color: var(--gray); margin-bottom: 10px; display: block; }
+    .drop-zone p { font-size: 14px; color: var(--gray); margin-bottom: 6px; }
+    .drop-zone span { font-size: 12px; color: var(--gray); }
+    .drop-zone input[type="file"] { display: none; }
+    .file-preview { margin-top: 12px; padding: 10px 14px; background: #F0FDF4; border-radius: 8px; font-size: 13px; color: var(--green); display: none; align-items: center; gap: 8px; }
+    .file-preview.show { display: flex; }
+    .upload-progress { height: 6px; background: var(--gray-lt); border-radius: 3px; overflow: hidden; margin-top: 10px; display: none; }
+    .upload-progress.show { display: block; }
+    .progress-bar-fill { height: 100%; background: var(--blue); border-radius: 3px; transition: width 0.3s ease; width: 0%; }
+
+    .modal-actions { display: flex; gap: 10px; margin-top: 22px; }
+    .btn-cancel { flex: 1; padding: 12px; border: 1.5px solid var(--gray-lt); border-radius: 10px; background: none; font-size: 14px; font-weight: 600; cursor: pointer; color: #374151; font-family: 'Inter', sans-serif; }
+    .btn-save { flex: 2; padding: 12px; background: var(--blue); color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-save:hover { background: var(--blue-dk); }
+    .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+    .spinner { width: 15px; height: 15px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .empty-state { text-align: center; padding: 64px 16px; color: var(--gray); }
+    .empty-state i { font-size: 48px; margin-bottom: 16px; opacity: 0.3; display: block; }
+    .empty-state h3 { font-size: 17px; font-weight: 600; margin-bottom: 6px; color: #374151; }
+    .empty-state p { font-size: 13px; }
+
+    #cc-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: 500; box-shadow: 0 4px 16px rgba(0,0,0,0.2); z-index: 9999; max-width: 90vw; text-align: center; display: none; }
+
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); } .sidebar.open { transform: translateX(0); }
+      .sidebar-overlay.show { display: block; } .main { margin-left: 0; }
+      .menu-toggle { display: block; } .page-content { padding: 20px 16px; }
+      .gallery-grid { columns: 2 160px; }
+    }
+    @media (max-width: 420px) { .gallery-grid { columns: 1; } }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon"><i class="fa-solid fa-people-group"></i></div>
+      <div><div class="sidebar-logo-text">Chesikaki Comrades</div><div class="sidebar-logo-sub">Community Platform</div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="dashboard.html" class="nav-item"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+      <a href="contributions.html" class="nav-item"><i class="fa-solid fa-wallet"></i> Contributions</a>
+      <a href="fundraising.html" class="nav-item"><i class="fa-solid fa-hand-holding-heart"></i> Fundraising</a>
+      <a href="elections.html" class="nav-item"><i class="fa-solid fa-ballot-check"></i> Elections</a>
+      <div class="nav-section-label">Community</div>
+      <a href="documents.html" class="nav-item"><i class="fa-solid fa-folder-open"></i> Documents</a>
+      <a href="gallery.html" class="nav-item active"><i class="fa-solid fa-images"></i> Gallery</a>
+      <div class="nav-section-label">Account</div>
+      <a href="notifications.html" class="nav-item"><i class="fa-solid fa-bell"></i> Notifications</a>
+      <a href="profile.html" class="nav-item"><i class="fa-solid fa-user"></i> My Profile</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar" id="sidebarAvatar">?</div>
+        <div><div class="sidebar-user-name" id="sidebarName">Loading...</div><div class="sidebar-user-role" id="sidebarRole">member</div></div>
+      </div>
+      <button class="btn-signout" onclick="signOut()"><i class="fa-solid fa-right-from-bracket"></i> Sign Out</button>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+        <div>
+          <div class="page-title">Community Gallery</div>
+          <div class="page-subtitle">Photos from our meetings, events & milestones</div>
+        </div>
+      </div>
+      <button class="btn-upload" onclick="openUploadModal()"><i class="fa-solid fa-cloud-arrow-up"></i> Upload Photo</button>
+    </header>
+
+    <div class="page-content">
+
+      <!-- FILTER -->
+      <div class="filter-row">
+        <span class="filter-label">Filter:</span>
+        <div class="chip active" onclick="setFilter('all', this)">All Photos</div>
+        <div class="chip" onclick="setFilter('meeting', this)">Meetings</div>
+        <div class="chip" onclick="setFilter('fundraiser', this)">Fundraisers</div>
+        <div class="chip" onclick="setFilter('project', this)">Projects</div>
+        <div class="chip" onclick="setFilter('graduation', this)">Graduations</div>
+        <div class="chip" onclick="setFilter('welfare', this)">Welfare</div>
+        <div class="chip" onclick="setFilter('other', this)">Other</div>
+      </div>
+
+      <!-- GALLERY GRID -->
+      <div class="gallery-grid" id="galleryGrid">
+        <div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i><h3>Loading gallery...</h3></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
+  <button class="lightbox-close" onclick="closeLightbox()"><i class="fa-solid fa-xmark"></i></button>
+  <button class="lightbox-nav lightbox-prev" onclick="navLightbox(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+  <button class="lightbox-nav lightbox-next" onclick="navLightbox(1)"><i class="fa-solid fa-chevron-right"></i></button>
+  <div class="lightbox-inner">
+    <img id="lightboxImg" src="" alt="" />
+    <div class="lightbox-info">
+      <div class="lightbox-caption" id="lightboxCaption"></div>
+      <div class="lightbox-meta" id="lightboxMeta"></div>
+    </div>
+  </div>
+</div>
+
+<!-- UPLOAD MODAL -->
+<div class="modal-overlay" id="uploadModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Upload Photo</div>
+      <button class="modal-close" onclick="closeUploadModal()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="form-group">
+      <label>Photo Caption</label>
+      <input type="text" id="photoCaption" placeholder="e.g. AGM 2025 — Venue setup" />
+    </div>
+    <div class="form-group">
+      <label>Event Type</label>
+      <select id="photoEventType">
+        <option value="meeting">Meeting</option>
+        <option value="fundraiser">Fundraiser</option>
+        <option value="project">Community Project</option>
+        <option value="graduation">Graduation</option>
+        <option value="welfare">Welfare Event</option>
+        <option value="other">Other</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Photo</label>
+      <div class="drop-zone" id="dropZone" onclick="document.getElementById('photoFile').click()" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFile(event)">
+        <i class="fa-solid fa-cloud-arrow-up"></i>
+        <p>Click to browse or drag & drop</p>
+        <span>JPG, PNG, WebP · Max 5MB</span>
+        <input type="file" id="photoFile" accept="image/*" onchange="fileSelected(this)" />
+      </div>
+      <div class="file-preview" id="filePreview">
+        <i class="fa-solid fa-image"></i>
+        <span id="fileName">No file selected</span>
+      </div>
+      <div class="upload-progress" id="uploadProgress">
+        <div class="progress-bar-fill" id="progressFill"></div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeUploadModal()">Cancel</button>
+      <button class="btn-save" id="uploadBtn" onclick="uploadPhoto()">
+        <i class="fa-solid fa-cloud-arrow-up"></i> Upload
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="cc-toast"></div>
+<script src="supabase.js"></script>
+<script>
+  let currentUser = null;
+  let allPhotos = [];
+  let filteredPhotos = [];
+  let currentFilter = 'all';
+  let lightboxIndex = 0;
+  let selectedFile = null;
+
+  const EVENT_LABELS = {
+    meeting: 'Meeting', fundraiser: 'Fundraiser', project: 'Community Project',
+    graduation: 'Graduation', welfare: 'Welfare Event', other: 'Other'
+  };
+  const EVENT_COLORS = {
+    meeting: '#2563EB', fundraiser: '#16A34A', project: '#7C3AED',
+    graduation: '#D97706', welfare: '#DC2626', other: '#6B7280'
+  };
+
+  async function init() {
+    const session = await requireAuth();
+    if (!session) return;
+    currentUser = await getUser();
+    if (!currentUser) { signOut(); return; }
+    const name = currentUser.full_name;
+    document.getElementById('sidebarName').textContent = name;
+    document.getElementById('sidebarRole').textContent = currentUser.role;
+    document.getElementById('sidebarAvatar').textContent = name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+    await loadPhotos();
+  }
+
+  async function loadPhotos() {
+    const { data } = await sb.from('gallery_photos').select('*, users(full_name)').order('created_at', { ascending: false });
+    allPhotos = data || [];
+    renderGallery();
+  }
+
+  function setFilter(type, el) {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    currentFilter = type;
+    renderGallery();
+  }
+
+  function renderGallery() {
+    filteredPhotos = currentFilter === 'all' ? allPhotos : allPhotos.filter(p => p.event_type === currentFilter);
+    const grid = document.getElementById('galleryGrid');
+
+    if (!filteredPhotos.length) {
+      grid.innerHTML = `
+        <div class="empty-state">
+          <i class="fa-solid fa-images"></i>
+          <h3>${currentFilter === 'all' ? 'No photos yet' : 'No photos in this category'}</h3>
+          <p>Be the first to share a memory from our community!</p>
+        </div>`;
+      return;
+    }
+
+    grid.innerHTML = filteredPhotos.map((p, i) => {
+      const color = EVENT_COLORS[p.event_type] || '#6B7280';
+      const label = EVENT_LABELS[p.event_type] || 'Other';
+      return `
+        <div class="gallery-item" onclick="openLightbox(${i})">
+          <span class="event-tag" style="background:${color}aa;"><i class="fa-solid fa-tag"></i> ${label}</span>
+          <img src="${p.image_url}" alt="${p.caption || 'Community photo'}" loading="lazy"
+               onerror="this.src='https://placehold.co/400x300/E5E7EB/9CA3AF?text=Photo'" />
+          <div class="gallery-overlay">
+            <div class="gallery-caption">${p.caption || 'Community Photo'}</div>
+            <div class="gallery-meta">
+              <i class="fa-solid fa-user"></i> ${p.users?.full_name || 'Member'}
+              <span>·</span>
+              <i class="fa-regular fa-calendar"></i> ${formatDate(p.created_at)}
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  // ── LIGHTBOX ─────────────────────────────────────────────
+  function openLightbox(index) {
+    lightboxIndex = index;
+    showLightboxPhoto();
+    document.getElementById('lightbox').classList.add('show');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function showLightboxPhoto() {
+    const p = filteredPhotos[lightboxIndex];
+    document.getElementById('lightboxImg').src = p.image_url;
+    document.getElementById('lightboxCaption').textContent = p.caption || 'Community Photo';
+    document.getElementById('lightboxMeta').textContent = `${p.users?.full_name || 'Member'} · ${formatDate(p.created_at)} · ${EVENT_LABELS[p.event_type] || 'Other'}`;
+  }
+
+  function navLightbox(dir) {
+    lightboxIndex = (lightboxIndex + dir + filteredPhotos.length) % filteredPhotos.length;
+    showLightboxPhoto();
+  }
+
+  function closeLightbox(e) {
+    if (e && e.target !== document.getElementById('lightbox') && !e.target.closest('.lightbox-close') && !e.target.closest('.lightbox-nav')) return;
+    if (!e) {
+      document.getElementById('lightbox').classList.remove('show');
+      document.body.style.overflow = '';
+      return;
+    }
+    document.getElementById('lightbox').classList.remove('show');
+    document.body.style.overflow = '';
+  }
+
+  // Keyboard nav
+  document.addEventListener('keydown', e => {
+    if (!document.getElementById('lightbox').classList.contains('show')) return;
+    if (e.key === 'ArrowRight') navLightbox(1);
+    if (e.key === 'ArrowLeft') navLightbox(-1);
+    if (e.key === 'Escape') { document.getElementById('lightbox').classList.remove('show'); document.body.style.overflow = ''; }
+  });
+
+  // ── UPLOAD ────────────────────────────────────────────────
+  function openUploadModal() { document.getElementById('uploadModal').classList.add('show'); }
+  function closeUploadModal() {
+    document.getElementById('uploadModal').classList.remove('show');
+    document.getElementById('photoCaption').value = '';
+    document.getElementById('photoFile').value = '';
+    document.getElementById('filePreview').classList.remove('show');
+    document.getElementById('uploadProgress').classList.remove('show');
+    selectedFile = null;
+  }
+
+  function fileSelected(input) {
+    const file = input.files[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { showToast('File too large. Max 5MB.', 'error'); return; }
+    selectedFile = file;
+    document.getElementById('fileName').textContent = file.name;
+    document.getElementById('filePreview').classList.add('show');
+  }
+
+  function dragOver(e) { e.preventDefault(); document.getElementById('dropZone').classList.add('drag-over'); }
+  function dragLeave() { document.getElementById('dropZone').classList.remove('drag-over'); }
+  function dropFile(e) {
+    e.preventDefault();
+    document.getElementById('dropZone').classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) {
+      selectedFile = file;
+      document.getElementById('fileName').textContent = file.name;
+      document.getElementById('filePreview').classList.add('show');
+    }
+  }
+
+  async function uploadPhoto() {
+    const caption = document.getElementById('photoCaption').value.trim();
+    const eventType = document.getElementById('photoEventType').value;
+    const btn = document.getElementById('uploadBtn');
+
+    if (!caption) { showToast('Add a caption for the photo', 'error'); return; }
+    if (!selectedFile) { showToast('Please select a photo', 'error'); return; }
+
+    btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Uploading...';
+    document.getElementById('uploadProgress').classList.add('show');
+    document.getElementById('progressFill').style.width = '30%';
+
+    try {
+      const ext = selectedFile.name.split('.').pop();
+      const filename = `gallery/${currentUser.id}_${Date.now()}.${ext}`;
+
+      // Upload to Supabase Storage
+      const { data: uploadData, error: uploadErr } = await sb.storage.from('gallery').upload(filename, selectedFile, { upsert: false });
+      if (uploadErr) throw uploadErr;
+
+      document.getElementById('progressFill').style.width = '70%';
+
+      // Get public URL
+      const { data: urlData } = sb.storage.from('gallery').getPublicUrl(filename);
+      const imageUrl = urlData.publicUrl;
+
+      document.getElementById('progressFill').style.width = '90%';
+
+      // Insert record
+      const { error: insertErr } = await sb.from('gallery_photos').insert({
+        uploaded_by: currentUser.id,
+        image_url: imageUrl,
+        caption,
+        event_type: eventType
+      });
+      if (insertErr) throw insertErr;
+
+      document.getElementById('progressFill').style.width = '100%';
+      showToast('Photo uploaded successfully! 📸', 'success');
+      closeUploadModal();
+      await loadPhotos();
+
+    } catch (err) {
+      showToast('Upload failed. Please try again.', 'error');
+      console.error(err);
+    } finally {
+      btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Upload';
+    }
+  }
+
+  function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('sidebarOverlay').classList.toggle('show'); }
+  function closeSidebar() { document.getElementById('sidebar').classList.remove('open'); document.getElementById('sidebarOverlay').classList.remove('show'); }
+  init();
+</script>
+</body>
+</html>

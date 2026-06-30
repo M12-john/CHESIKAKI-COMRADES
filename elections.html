@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Elections — Chesikaki Comrades</title>
+  
+  <link rel="icon" href="/favicon.ico" sizes="32x32 16x16" type="image/x-icon" />
+  <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --blue: #2563EB; --blue-dk: #1E3A8A; --green: #16A34A;
+      --orange: #F59E0B; --red: #DC2626; --bg: #F3F4F6;
+      --white: #ffffff; --gray: #6B7280; --gray-lt: #E5E7EB; --sidebar: 240px;
+    }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: #111827; }
+    .layout { display: flex; min-height: 100vh; }
+
+    /* SIDEBAR */
+    .sidebar { width: var(--sidebar); background: var(--blue-dk); color: #fff; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 200; transition: transform 0.3s; }
+    .sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 10px; }
+    .sidebar-logo-icon { width: 36px; height: 36px; background: rgba(255,255,255,0.15); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .sidebar-logo-icon i { font-size: 16px; }
+    .sidebar-logo-text { font-size: 13px; font-weight: 700; line-height: 1.3; }
+    .sidebar-logo-sub { font-size: 11px; opacity: 0.6; }
+    .sidebar-nav { flex: 1; padding: 16px 12px; overflow-y: auto; }
+    .nav-section-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255,255,255,0.4); padding: 12px 8px 6px; margin-top: 8px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; text-decoration: none; color: rgba(255,255,255,0.75); font-size: 14px; font-weight: 500; transition: background 0.15s; margin-bottom: 2px; }
+    .nav-item i { width: 18px; text-align: center; font-size: 15px; }
+    .nav-item:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    .nav-item.active { background: rgba(255,255,255,0.18); color: #fff; font-weight: 700; }
+    .sidebar-footer { padding: 16px 12px; border-top: 1px solid rgba(255,255,255,0.1); }
+    .sidebar-user { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 8px; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0; overflow: hidden; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .sidebar-user-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar-user-role { font-size: 11px; color: rgba(255,255,255,0.5); text-transform: capitalize; }
+    .btn-signout { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 8px; font-size: 13px; color: rgba(255,255,255,0.6); background: none; border: none; cursor: pointer; width: 100%; transition: background 0.15s; }
+    .btn-signout:hover { background: rgba(220,38,38,0.2); color: #FCA5A5; }
+    .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 150; }
+
+    /* MAIN */
+    .main { margin-left: var(--sidebar); flex: 1; display: flex; flex-direction: column; }
+    .topbar { background: var(--white); border-bottom: 1px solid var(--gray-lt); padding: 0 28px; height: 64px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 100; }
+    .menu-toggle { display: none; background: none; border: none; cursor: pointer; font-size: 18px; color: var(--gray); }
+    .page-title { font-size: 18px; font-weight: 700; }
+    .page-subtitle { font-size: 13px; color: var(--gray); margin-top: 1px; }
+    .page-content { padding: 28px; flex: 1; }
+
+    /* TABS */
+    .tabs { display: flex; gap: 4px; background: var(--white); border: 1px solid var(--gray-lt); border-radius: 10px; padding: 4px; width: fit-content; margin-bottom: 24px; }
+    .tab-btn { padding: 8px 20px; border-radius: 7px; font-size: 14px; font-weight: 600; border: none; cursor: pointer; background: none; color: var(--gray); transition: all 0.15s; font-family: 'Inter', sans-serif; display: flex; align-items: center; gap: 6px; }
+    .tab-btn.active { background: var(--blue); color: #fff; }
+    .tab-btn:hover:not(.active) { background: var(--bg); color: #111827; }
+
+    /* ELECTION CARD */
+    .elections-list { display: flex; flex-direction: column; gap: 24px; }
+    .election-card { background: var(--white); border-radius: 16px; border: 1px solid var(--gray-lt); overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.04); }
+
+    .election-header { padding: 22px 24px; border-bottom: 1px solid var(--gray-lt); display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+    .election-title { font-size: 18px; font-weight: 800; color: #111827; margin-bottom: 5px; }
+    .election-desc { font-size: 13px; color: var(--gray); margin-bottom: 10px; line-height: 1.55; font-style: italic; }
+    .election-meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--gray); }
+    .election-meta span { display: flex; align-items: center; gap: 5px; }
+    .status-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+    .pill-open     { background: #F0FDF4; color: var(--green); }
+    .pill-upcoming { background: #FFFBEB; color: #D97706; }
+    .pill-closed   { background: var(--bg); color: var(--gray); }
+
+    /* CANDIDATES GRID */
+    .candidates-section { padding: 22px 24px; }
+    .candidates-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gray); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+    .candidates-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+
+    /* Candidate card — rich with photo + bio */
+    .cand-card {
+      border: 2px solid var(--gray-lt); border-radius: 14px; overflow: hidden;
+      cursor: pointer; transition: all 0.2s; position: relative; background: var(--white);
+      display: flex; flex-direction: column;
+    }
+    .cand-card:hover:not(.frozen):not(.voted-for) { border-color: var(--blue); box-shadow: 0 6px 20px rgba(37,99,235,0.12); transform: translateY(-2px); }
+    .cand-card.selected { border-color: var(--blue); background: #EFF6FF; box-shadow: 0 6px 20px rgba(37,99,235,0.15); }
+    .cand-card.voted-for { border-color: var(--green); background: #F0FDF4; }
+    .cand-card.frozen { cursor: default; }
+    .cand-card.frozen:hover { transform: none; box-shadow: none; border-color: var(--gray-lt); }
+
+    /* Selection check badge */
+    .cand-check {
+      position: absolute; top: 10px; right: 10px; z-index: 5;
+      width: 24px; height: 24px; border-radius: 50%;
+      display: none; align-items: center; justify-content: center;
+      font-size: 12px; color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+    .cand-card.selected  .cand-check { display: flex; background: var(--blue); }
+    .cand-card.voted-for .cand-check { display: flex; background: var(--green); }
+
+    /* Photo area */
+    .cand-photo-area {
+      width: 100%; height: 140px; background: linear-gradient(135deg, #EFF6FF 0%, #E0E7FF 100%);
+      display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0;
+    }
+    .cand-photo-area img { width: 100%; height: 100%; object-fit: cover; }
+    .cand-initials-circle {
+      width: 68px; height: 68px; border-radius: 50%; background: var(--blue-dk);
+      color: #fff; font-size: 24px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Card body */
+    .cand-body { padding: 14px 16px; flex: 1; display: flex; flex-direction: column; }
+    .cand-name { font-size: 14px; font-weight: 700; color: #111827; margin-bottom: 3px; }
+    .cand-position { font-size: 12px; color: var(--blue); font-weight: 600; margin-bottom: 8px; }
+    .cand-bio { font-size: 12px; color: var(--gray); line-height: 1.55; flex: 1; }
+
+    /* Results (closed election) */
+    .cand-result { padding: 10px 16px; border-top: 1px solid var(--gray-lt); background: #FAFAFA; }
+    .result-bar { height: 6px; background: var(--gray-lt); border-radius: 3px; overflow: hidden; margin-bottom: 5px; }
+    .result-fill { height: 100%; border-radius: 3px; background: var(--blue); transition: width 0.7s ease; }
+    .cand-card.voted-for .result-fill { background: var(--green); }
+    .result-label { font-size: 11px; font-weight: 700; color: var(--gray); display: flex; justify-content: space-between; }
+
+    /* VOTE ACTION BAR */
+    .vote-action-bar {
+      padding: 16px 24px; border-top: 1px solid var(--gray-lt);
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      background: #FAFAFA; flex-wrap: wrap;
+    }
+    .vote-hint { font-size: 13px; color: var(--gray); }
+    .vote-hint strong { color: #111827; }
+    .voted-badge { display: flex; align-items: center; gap: 7px; color: var(--green); font-size: 14px; font-weight: 700; }
+    .btn-vote {
+      padding: 11px 26px; background: var(--blue); color: #fff;
+      border: none; border-radius: 10px; font-size: 14px; font-weight: 700;
+      cursor: pointer; font-family: 'Inter', sans-serif;
+      display: flex; align-items: center; gap: 8px; transition: background 0.15s;
+    }
+    .btn-vote:hover:not(:disabled) { background: var(--blue-dk); }
+    .btn-vote:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* WINNER BANNER */
+    .winner-banner {
+      padding: 14px 24px; background: #FFFBEB; border-top: 1px solid #FDE68A;
+      display: flex; align-items: center; gap: 10px;
+      font-size: 13px; font-weight: 600; color: #92400E;
+    }
+    .winner-banner i { color: var(--orange); font-size: 16px; }
+
+    /* VOTE CONFIRM MODAL */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 500; align-items: center; justify-content: center; padding: 20px; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: var(--white); border-radius: 20px; padding: 32px 28px; width: 100%; max-width: 420px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); animation: modalIn 0.22s ease; text-align: center; }
+    @keyframes modalIn { from { opacity:0; transform:scale(0.95) translateY(10px); } to { opacity:1; transform:scale(1) translateY(0); } }
+
+    /* Candidate preview inside modal */
+    .modal-cand-preview {
+      display: flex; align-items: center; gap: 14px; text-align: left;
+      background: var(--bg); border-radius: 12px; padding: 14px 16px; margin: 16px 0 20px;
+    }
+    .modal-cand-photo { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; background: var(--blue-dk); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; color: #fff; flex-shrink: 0; overflow: hidden; }
+    .modal-cand-photo img { width: 100%; height: 100%; object-fit: cover; }
+    .modal-cand-name { font-size: 15px; font-weight: 700; color: #111827; margin-bottom: 2px; }
+    .modal-cand-pos  { font-size: 13px; color: var(--blue); font-weight: 600; }
+    .modal-election-title { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
+    .modal-warning { font-size: 13px; color: var(--red); background: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px; padding: 10px 14px; margin-bottom: 20px; }
+    .modal-actions { display: flex; gap: 12px; }
+    .btn-cancel { flex: 1; padding: 13px; border: 1.5px solid var(--gray-lt); border-radius: 10px; background: none; font-size: 14px; font-weight: 600; cursor: pointer; color: #374151; font-family: 'Inter', sans-serif; transition: background 0.15s; }
+    .btn-cancel:hover { background: var(--bg); }
+    .btn-confirm { flex: 1; padding: 13px; background: var(--blue); color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background 0.15s; }
+    .btn-confirm:hover:not(:disabled) { background: var(--blue-dk); }
+    .btn-confirm:disabled { opacity: 0.6; cursor: not-allowed; }
+    .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--gray); }
+    .empty-state i { font-size: 44px; margin-bottom: 14px; opacity: 0.3; display: block; }
+    .empty-state h3 { font-size: 17px; font-weight: 600; margin-bottom: 6px; color: #374151; }
+    .empty-state p { font-size: 13px; }
+
+    #cc-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: 500; box-shadow: 0 4px 16px rgba(0,0,0,0.2); z-index: 9999; max-width: 90vw; text-align: center; display: none; }
+
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); } .sidebar.open { transform: translateX(0); }
+      .sidebar-overlay.show { display: block; } .main { margin-left: 0; }
+      .menu-toggle { display: block; } .page-content { padding: 20px 16px; }
+      .candidates-grid { grid-template-columns: 1fr 1fr; }
+      .election-header { flex-direction: column; align-items: flex-start; }
+    }
+    @media (max-width: 420px) { .candidates-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon"><i class="fa-solid fa-people-group"></i></div>
+      <div><div class="sidebar-logo-text">Chesikaki Comrades</div><div class="sidebar-logo-sub">Community Platform</div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="dashboard.html" class="nav-item"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+      <a href="contributions.html" class="nav-item"><i class="fa-solid fa-wallet"></i> Contributions</a>
+      <a href="fundraising.html" class="nav-item"><i class="fa-solid fa-hand-holding-heart"></i> Fundraising</a>
+      <a href="elections.html" class="nav-item active"><i class="fa-solid fa-ballot-check"></i> Elections</a>
+      <div class="nav-section-label">Community</div>
+      <a href="documents.html" class="nav-item"><i class="fa-solid fa-folder-open"></i> Documents</a>
+      <a href="gallery.html" class="nav-item"><i class="fa-solid fa-images"></i> Gallery</a>
+      <div class="nav-section-label">Account</div>
+      <a href="notifications.html" class="nav-item"><i class="fa-solid fa-bell"></i> Notifications</a>
+      <a href="profile.html" class="nav-item"><i class="fa-solid fa-user"></i> My Profile</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar" id="sidebarAvatar">?</div>
+        <div>
+          <div class="sidebar-user-name" id="sidebarName">Loading...</div>
+          <div class="sidebar-user-role" id="sidebarRole">member</div>
+        </div>
+      </div>
+      <button class="btn-signout" onclick="signOut()"><i class="fa-solid fa-right-from-bracket"></i> Sign Out</button>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-toggle" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+      <div>
+        <div class="page-title">Elections</div>
+        <div class="page-subtitle">One member, one vote — fair and transparent</div>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('open', this)">
+          <i class="fa-solid fa-circle-dot" style="color:#16A34A;"></i> Open
+        </button>
+        <button class="tab-btn" onclick="switchTab('upcoming', this)">
+          <i class="fa-solid fa-clock" style="color:#D97706;"></i> Upcoming
+        </button>
+        <button class="tab-btn" onclick="switchTab('closed', this)">
+          <i class="fa-solid fa-lock"></i> Results
+        </button>
+      </div>
+
+      <div id="tab-open">
+        <div class="elections-list" id="openElections">
+          <div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i><h3>Loading...</h3></div>
+        </div>
+      </div>
+      <div id="tab-upcoming" style="display:none;">
+        <div class="elections-list" id="upcomingElections">
+          <div class="empty-state"><i class="fa-solid fa-clock"></i><h3>Loading...</h3></div>
+        </div>
+      </div>
+      <div id="tab-closed" style="display:none;">
+        <div class="elections-list" id="closedElections">
+          <div class="empty-state"><i class="fa-solid fa-lock"></i><h3>Loading...</h3></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- VOTE CONFIRM MODAL -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal">
+    <div class="modal-election-title" id="modalElecTitle">Confirm Your Vote</div>
+
+    <!-- Candidate preview card -->
+    <div class="modal-cand-preview">
+      <div class="modal-cand-photo" id="modalCandPhoto"></div>
+      <div>
+        <div class="modal-cand-name" id="modalCandName"></div>
+        <div class="modal-cand-pos"  id="modalCandPos"></div>
+      </div>
+    </div>
+
+    <div class="modal-warning">
+      <i class="fa-solid fa-triangle-exclamation"></i>
+      This action is permanent. You cannot change or cancel your vote once submitted.
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-cancel" id="modalCancelBtn" onclick="closeConfirmModal()">Cancel</button>
+      <button class="btn-confirm" id="confirmVoteBtn" onclick="castVote()">
+        <i class="fa-solid fa-check-to-slot"></i> Cast My Vote
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="cc-toast"></div>
+<script src="supabase.js"></script>
+<script>
+  let currentUser  = null;
+  let pendingVote  = null; // { electionId, candidateId, candidateName, candidatePos, candidatePhoto, electionTitle }
+  // Per-election selection state: electionId → candidateId
+  const selections = {};
+
+  // ── INIT ───────────────────────────────────────────────────
+  async function init() {
+    currentUser = await initPage();
+    if (!currentUser) return;
+    await loadOpenElections();
+  }
+
+  // ── TABS ───────────────────────────────────────────────────
+  function switchTab(tab, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    ['open','upcoming','closed'].forEach(t => {
+      document.getElementById(`tab-${t}`).style.display = t === tab ? 'block' : 'none';
+    });
+    if (tab === 'upcoming') loadUpcomingElections();
+    if (tab === 'closed')   loadClosedElections();
+  }
+
+  // ── DATA LOADERS ───────────────────────────────────────────
+  async function getMyVoteMap(electionIds) {
+    if (!electionIds.length) return new Map();
+    const { data } = await sb.from('votes')
+      .select('election_id, candidate_id')
+      .eq('user_id', currentUser.id)
+      .in('election_id', electionIds);
+    return new Map((data || []).map(v => [v.election_id, v.candidate_id]));
+  }
+
+  async function fetchElectionData(electionId) {
+    const [{ data: candidates }, { data: votes }] = await Promise.all([
+      sb.from('candidates').select('*, users!user_id(full_name)').eq('election_id', electionId),
+      sb.from('votes').select('candidate_id').eq('election_id', electionId)
+    ]);
+
+    const candidateList = (candidates || []).map(candidate => ({
+      ...candidate,
+      full_name: candidate.users?.full_name || null
+    }));
+
+    const missingNames = candidateList.filter(candidate => !candidate.full_name && candidate.user_id);
+    if (missingNames.length) {
+      const userLookups = await Promise.all(missingNames.map(candidate =>
+        sb.from('users').select('id, full_name').eq('id', candidate.user_id).maybeSingle()
+      ));
+
+      userLookups.forEach((result, index) => {
+        const candidate = missingNames[index];
+        if (result.data?.full_name) {
+          candidate.full_name = result.data.full_name;
+        }
+      });
+    }
+
+    const countMap = {};
+    (votes || []).forEach(v => { countMap[v.candidate_id] = (countMap[v.candidate_id] || 0) + 1; });
+    return { candidates: candidateList.map(candidate => ({ ...candidate, full_name: candidate.full_name || 'Unknown' })), totalVotes: (votes || []).length, countMap };
+  }
+
+  // ── RENDER HELPERS ─────────────────────────────────────────
+  function candidateCardHtml(c, opts) {
+    // opts: { isOpen, hasVoted, myVoteCandidateId, showResults, totalVotes, countMap }
+    const { isOpen, hasVoted, myVoteCandidateId, showResults, totalVotes, countMap } = opts;
+
+    const isMyVote   = myVoteCandidateId === c.id;
+    const isSelected = selections[c.election_id] === c.id;
+    const votes      = countMap[c.id] || 0;
+    const pct        = totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0;
+    const fullName   = c.full_name || c.users?.full_name || 'Unknown';
+    const initials   = fullName.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+
+    // Card classes
+    let cardClass = 'cand-card';
+    if (isMyVote)    cardClass += ' voted-for';
+    if (isSelected && !hasVoted) cardClass += ' selected';
+    if (hasVoted || !isOpen) cardClass += ' frozen';
+
+    // Click handler — only if open and haven't voted
+    const clickAttr = (isOpen && !hasVoted)
+      ? `onclick="selectCandidate('${c.election_id}', '${c.id}')"`
+      : '';
+
+    // Photo
+    const photoHtml = c.photo_url
+      ? `<img src="${sanitise(c.photo_url)}" alt="${sanitise(fullName)}" loading="lazy" />`
+      : `<div class="cand-initials-circle">${sanitise(initials)}</div>`;
+
+    // Results bar (shown when closed OR when member has voted)
+    const resultsHtml = showResults ? `
+      <div class="cand-result">
+        <div class="result-bar"><div class="result-fill" style="width:${pct}%;"></div></div>
+        <div class="result-label"><span>${votes} vote${votes !== 1 ? 's' : ''}</span><span>${pct}%</span></div>
+      </div>` : '';
+
+    return `
+      <div class="${cardClass}" id="cand-${c.id}" ${clickAttr} role="${isOpen && !hasVoted ? 'button' : ''}" ${isOpen && !hasVoted ? `tabindex="0"` : ''}>
+        <div class="cand-check"><i class="fa-solid fa-check"></i></div>
+        <div class="cand-photo-area">${photoHtml}</div>
+        <div class="cand-body">
+          <div class="cand-name">${sanitise(fullName)}</div>
+          <div class="cand-position">${sanitise(c.position || '')}</div>
+          ${c.manifesto ? `<div class="cand-bio">${sanitise(c.manifesto)}</div>` : ''}
+        </div>
+        ${resultsHtml}
+      </div>`;
+  }
+
+  function electionCardHtml(e, candidates, totalVotes, countMap, myVoteCandidateId) {
+    const isOpen   = e.status === 'open';
+    const isClosed = e.status === 'closed';
+    const hasVoted = !!myVoteCandidateId;
+
+    // Attach election_id to each candidate for reference
+    candidates.forEach(c => { c.election_id = e.id; });
+
+    const statusHtml = {
+      open:     '<span class="status-pill pill-open"><i class="fa-solid fa-circle-dot"></i> Open</span>',
+      upcoming: '<span class="status-pill pill-upcoming"><i class="fa-solid fa-clock"></i> Upcoming</span>',
+      closed:   '<span class="status-pill pill-closed"><i class="fa-solid fa-lock"></i> Closed</span>'
+    }[e.status] || '';
+
+    const showResults = isClosed || hasVoted;
+
+    const cardsHtml = candidates.length === 0
+      ? '<div class="empty-state" style="padding:24px 0;"><i class="fa-solid fa-user-slash"></i><p>No candidates registered yet</p></div>'
+      : candidates.map(c => candidateCardHtml(c, { isOpen, hasVoted, myVoteCandidateId, showResults, totalVotes, countMap })).join('');
+
+    // Action bar
+    let actionBar = '';
+    if (isOpen) {
+      if (hasVoted) {
+        const myCandidate = candidates.find(c => c.id === myVoteCandidateId);
+      const myCandidateName = myCandidate?.full_name || myCandidate?.users?.full_name || 'a candidate';
+        actionBar = `
+          <div class="vote-action-bar">
+            <div class="voted-badge">
+              <i class="fa-solid fa-circle-check"></i>
+              You voted for <strong style="margin-left:4px;">${sanitise(myCandidateName)}</strong>
+            </div>
+            <div style="font-size:12px;color:var(--gray);">${totalVotes} total vote${totalVotes !== 1 ? 's' : ''} cast</div>
+          </div>`;
+      } else {
+        actionBar = `
+          <div class="vote-action-bar">
+            <div class="vote-hint" id="hint-${e.id}">Select a candidate above, then click Cast My Vote</div>
+            <button class="btn-vote" id="voteBtn-${e.id}" disabled
+              onclick="promptConfirmVote('${e.id}', '${sanitise(e.title).replace(/'/g,"\\'")}')">
+              <i class="fa-solid fa-check-to-slot"></i> Cast My Vote
+            </button>
+          </div>`;
+      }
+    } else if (isClosed) {
+      // Find winner
+      let winnerId = null, maxV = 0;
+      Object.entries(countMap).forEach(([cid, cnt]) => { if (cnt > maxV) { maxV = cnt; winnerId = cid; } });
+      const winner = candidates.find(c => c.id === winnerId);
+      const winnerName = winner?.full_name || winner?.users?.full_name || 'Unknown';
+      actionBar = winner && totalVotes > 0
+        ? `<div class="winner-banner">
+             <i class="fa-solid fa-trophy"></i>
+             Winner: <strong style="margin-left:4px;">${sanitise(winnerName)}</strong>
+             <span style="margin-left:4px;font-weight:400;">— ${maxV} vote${maxV!==1?'s':''} out of ${totalVotes}</span>
+           </div>`
+        : '';
+    }
+
+    return `
+      <div class="election-card" id="elecCard-${e.id}">
+        <div class="election-header">
+          <div style="flex:1;min-width:0;">
+            <div class="election-title">${sanitise(e.title)}</div>
+            ${e.description ? `<div class="election-desc">${sanitise(e.description)}</div>` : ''}
+            <div class="election-meta">
+              <span><i class="fa-regular fa-calendar-days"></i> ${formatDate(e.start_date)} — ${formatDate(e.end_date)}</span>
+              <span><i class="fa-solid fa-users"></i> ${candidates.length} candidate${candidates.length !== 1 ? 's' : ''}</span>
+              ${!isOpen ? `<span><i class="fa-solid fa-check-to-slot"></i> ${totalVotes} vote${totalVotes !== 1 ? 's' : ''}</span>` : ''}
+            </div>
+          </div>
+          ${statusHtml}
+        </div>
+
+        <div class="candidates-section">
+          <div class="candidates-label">
+            <i class="fa-solid fa-users" style="color:var(--blue);"></i>
+            Candidates${showResults ? ' & Results' : ''}
+          </div>
+          <div class="candidates-grid" id="candGrid-${e.id}">${cardsHtml}</div>
+        </div>
+
+        ${actionBar}
+      </div>`;
+  }
+
+  // ── LOAD ELECTIONS ─────────────────────────────────────────
+  async function loadOpenElections() {
+    const container = document.getElementById('openElections');
+    container.innerHTML = '<div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i><h3>Loading...</h3></div>';
+
+    const { data: elections, error } = await sb.from('elections').select('*').eq('status', 'open').order('end_date', { ascending: true });
+
+    if (error) { container.innerHTML = '<div class="empty-state"><i class="fa-solid fa-circle-exclamation"></i><h3>Failed to load elections</h3></div>'; return; }
+    if (!elections || elections.length === 0) {
+      container.innerHTML = `<div class="empty-state">
+        <i class="fa-solid fa-ballot-check"></i>
+        <h3>No open elections right now</h3>
+        <p>Check back soon, or view the Upcoming tab for scheduled elections.</p>
+      </div>`;
+      return;
+    }
+
+    const myVoteMap = await getMyVoteMap(elections.map(e => e.id));
+
+    const cards = await Promise.all(elections.map(async e => {
+      const { candidates, totalVotes, countMap } = await fetchElectionData(e.id);
+      return electionCardHtml(e, candidates, totalVotes, countMap, myVoteMap.get(e.id) || null);
+    }));
+
+    container.innerHTML = cards.join('');
+
+    // Wire keyboard accessibility — Enter to select candidate
+    container.querySelectorAll('.cand-card[tabindex="0"]').forEach(card => {
+      card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.click(); } });
+    });
+  }
+
+  async function loadUpcomingElections() {
+    const container = document.getElementById('upcomingElections');
+    container.innerHTML = '<div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i><h3>Loading...</h3></div>';
+    const { data: elections } = await sb.from('elections').select('*').eq('status', 'upcoming').order('start_date', { ascending: true });
+
+    if (!elections || elections.length === 0) {
+      container.innerHTML = `<div class="empty-state"><i class="fa-solid fa-clock"></i><h3>No upcoming elections</h3><p>Nothing scheduled at the moment.</p></div>`;
+      return;
+    }
+
+    const cards = await Promise.all(elections.map(async e => {
+      const { candidates, totalVotes, countMap } = await fetchElectionData(e.id);
+      return electionCardHtml(e, candidates, totalVotes, countMap, null);
+    }));
+    container.innerHTML = cards.join('');
+  }
+
+  async function loadClosedElections() {
+    const container = document.getElementById('closedElections');
+    container.innerHTML = '<div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i><h3>Loading...</h3></div>';
+    const { data: elections } = await sb.from('elections').select('*').eq('status', 'closed').order('end_date', { ascending: false });
+
+    if (!elections || elections.length === 0) {
+      container.innerHTML = `<div class="empty-state"><i class="fa-solid fa-lock"></i><h3>No past elections</h3><p>Results will appear here once elections close.</p></div>`;
+      return;
+    }
+
+    const myVoteMap = await getMyVoteMap(elections.map(e => e.id));
+
+    const cards = await Promise.all(elections.map(async e => {
+      const { candidates, totalVotes, countMap } = await fetchElectionData(e.id);
+      return electionCardHtml(e, candidates, totalVotes, countMap, myVoteMap.get(e.id) || null);
+    }));
+    container.innerHTML = cards.join('');
+  }
+
+  // ── SELECTION ──────────────────────────────────────────────
+  function selectCandidate(electionId, candidateId) {
+    // Deselect previously selected in this election
+    const prev = selections[electionId];
+    if (prev) {
+      const prevCard = document.getElementById(`cand-${prev}`);
+      if (prevCard) prevCard.classList.remove('selected');
+    }
+
+    // Toggle: clicking same card deselects
+    if (prev === candidateId) {
+      delete selections[electionId];
+      const btn = document.getElementById(`voteBtn-${electionId}`);
+      if (btn) { btn.disabled = true; }
+      const hint = document.getElementById(`hint-${electionId}`);
+      if (hint) hint.textContent = 'Select a candidate above, then click Cast My Vote';
+      return;
+    }
+
+    // Select new
+    selections[electionId] = candidateId;
+    const card = document.getElementById(`cand-${candidateId}`);
+    if (card) card.classList.add('selected');
+
+    // Enable vote button
+    const btn = document.getElementById(`voteBtn-${electionId}`);
+    if (btn) btn.disabled = false;
+
+    // Update hint
+    const name = card?.querySelector('.cand-name')?.textContent || 'this candidate';
+    const hint = document.getElementById(`hint-${electionId}`);
+    if (hint) hint.innerHTML = `<strong style="color:var(--blue);">${sanitise(name)}</strong> selected — click Cast My Vote to confirm`;
+  }
+
+  // ── VOTE FLOW ──────────────────────────────────────────────
+  function promptConfirmVote(electionId, electionTitle) {
+    const candidateId = selections[electionId];
+    if (!candidateId) return;
+
+    const card = document.getElementById(`cand-${candidateId}`);
+    if (!card) return;
+
+    const name     = card.querySelector('.cand-name')?.textContent    || 'Unknown';
+    const position = card.querySelector('.cand-position')?.textContent || '';
+    const photoSrc = card.querySelector('.cand-photo-area img')?.src   || null;
+    const initials = name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+
+    pendingVote = { electionId, candidateId, candidateName: name, candidatePos: position, electionTitle };
+
+    // Populate modal
+    document.getElementById('modalElecTitle').textContent = electionTitle;
+    document.getElementById('modalCandName').textContent  = name;
+    document.getElementById('modalCandPos').textContent   = position;
+
+    const photoEl = document.getElementById('modalCandPhoto');
+    if (photoSrc) {
+      photoEl.innerHTML = `<img src="${photoSrc}" alt="${sanitise(name)}" />`;
+    } else {
+      photoEl.textContent = initials;
+    }
+
+    document.getElementById('confirmModal').classList.add('show');
+    document.getElementById('confirmVoteBtn').disabled = false;
+    document.getElementById('confirmVoteBtn').innerHTML = '<i class="fa-solid fa-check-to-slot"></i> Cast My Vote';
+  }
+
+  function closeConfirmModal() {
+    document.getElementById('confirmModal').classList.remove('show');
+    pendingVote = null;
+  }
+
+  async function castVote() {
+    if (!pendingVote) return;
+    const { electionId, candidateId, candidateName, electionTitle } = pendingVote;
+    const btn = document.getElementById('confirmVoteBtn');
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Submitting...';
+
+    // Disable cancel while submitting
+    document.getElementById('modalCancelBtn').disabled = true;
+
+    try {
+      const { data: electionRow, error: electionErr } = await sb
+        .from('elections')
+        .select('status')
+        .eq('id', electionId)
+        .single();
+
+      if (electionErr || !electionRow) {
+        throw new Error('Election details could not be loaded.');
+      }
+
+      if (electionRow.status !== 'open') {
+        closeConfirmModal();
+        showToast('This election is no longer open for voting.', 'error');
+        await loadOpenElections();
+        return;
+      }
+
+      // Double-check: has user already voted? (DB unique constraint also enforces this)
+      const { data: existing } = await sb
+        .from('votes').select('id')
+        .eq('election_id', electionId)
+        .eq('user_id', currentUser.id)
+        .maybeSingle();
+
+      if (existing) {
+        closeConfirmModal();
+        showToast('You have already voted in this election.', 'error');
+        await loadOpenElections();
+        return;
+      }
+
+      // Cast vote
+      const { error } = await sb.from('votes').insert({
+        election_id:  electionId,
+        candidate_id: candidateId,
+        user_id:      currentUser.id
+      });
+
+      if (error) {
+        if (error.code === '23505') {
+          closeConfirmModal();
+          showToast('You have already voted in this election.', 'error');
+          await loadOpenElections();
+          return;
+        }
+        if (error.code === '42501') {
+          throw new Error('Voting is not allowed for this election right now.');
+        }
+        throw error;
+      }
+
+      closeConfirmModal();
+      showToast(`Vote cast for ${candidateName} ✅`, 'success');
+
+      // Clear selection for this election
+      delete selections[electionId];
+
+      // Reload open elections — cards now show frozen + voted state
+      await loadOpenElections();
+
+    } catch (err) {
+      console.error('[Vote] Error:', err);
+      const msg = err?.message || 'Failed to cast vote. Please try again.';
+      showToast(msg, 'error');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-check-to-slot"></i> Cast My Vote';
+      document.getElementById('modalCancelBtn').disabled = false;
+    }
+  }
+
+  // ── SIDEBAR ────────────────────────────────────────────────
+  function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('sidebarOverlay').classList.toggle('show'); }
+  function closeSidebar()   { document.getElementById('sidebar').classList.remove('open'); document.getElementById('sidebarOverlay').classList.remove('show'); }
+
+  init();
+</script>
+</body>
+</html>

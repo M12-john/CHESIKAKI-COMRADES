@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Users — Admin | Chesikaki Comrades</title>
+  
+  <link rel="icon" href="/favicon.ico" sizes="32x32 16x16" type="image/x-icon" />
+  <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --blue: #2563EB; --blue-dk: #1E3A8A; --green: #16A34A; --orange: #F59E0B; --red: #DC2626; --bg: #F3F4F6; --white: #ffffff; --gray: #6B7280; --gray-lt: #E5E7EB; --sidebar: 240px; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: #111827; }
+    .layout { display: flex; min-height: 100vh; }
+    .sidebar { width: var(--sidebar); background: #0F172A; color: #fff; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 200; transition: transform 0.3s; }
+    .sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; gap: 10px; }
+    .sidebar-logo-icon { width: 36px; height: 36px; background: var(--blue); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .sidebar-logo-icon i { font-size: 16px; }
+    .sidebar-logo-text { font-size: 13px; font-weight: 700; }
+    .sidebar-logo-sub { font-size: 11px; opacity: 0.5; }
+    .admin-badge { background: var(--blue); color: #fff; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 7px; border-radius: 4px; margin-left: 4px; }
+    .sidebar-nav { flex: 1; padding: 16px 12px; overflow-y: auto; }
+    .nav-section-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255,255,255,0.3); padding: 12px 8px 6px; margin-top: 8px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; text-decoration: none; color: rgba(255,255,255,0.65); font-size: 14px; font-weight: 500; transition: background 0.15s, color 0.15s; margin-bottom: 2px; cursor: pointer; border: none; background: none; width: 100%; text-align: left; }
+    .nav-item i { width: 18px; text-align: center; font-size: 15px; }
+    .nav-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .nav-item.active { background: var(--blue); color: #fff; font-weight: 600; }
+    .nav-item .badge { margin-left: auto; background: var(--red); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 10px; }
+    .sidebar-divider { border: none; border-top: 1px solid rgba(255,255,255,0.08); margin: 8px 12px; }
+    .sidebar-footer { padding: 16px 12px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .sidebar-user { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 8px; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--blue); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0; }
+    .sidebar-user-name { font-size: 13px; font-weight: 600; }
+    .sidebar-user-role { font-size: 11px; color: rgba(255,255,255,0.4); }
+    .btn-signout { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 8px; font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.5); background: none; border: none; cursor: pointer; width: 100%; transition: background 0.15s; }
+    .btn-signout:hover { background: rgba(220,38,38,0.2); color: #FCA5A5; }
+    .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 150; }
+    .main { margin-left: var(--sidebar); flex: 1; display: flex; flex-direction: column; }
+    .topbar { background: var(--white); border-bottom: 1px solid var(--gray-lt); padding: 0 28px; height: 64px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 100; }
+    .menu-toggle { display: none; background: none; border: none; cursor: pointer; font-size: 18px; color: var(--gray); }
+    .page-title { font-size: 18px; font-weight: 700; color: #111827; }
+    .page-subtitle { font-size: 13px; color: var(--gray); margin-top: 1px; }
+    .page-content { padding: 28px; flex: 1; }
+
+    /* ── TOOLBAR ── */
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
+    .search-wrap { position: relative; flex: 1; min-width: 200px; max-width: 360px; }
+    .search-wrap i { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--gray); font-size: 14px; }
+    .search-wrap input { width: 100%; padding: 10px 13px 10px 38px; border: 1.5px solid var(--gray-lt); border-radius: 10px; font-size: 14px; font-family: 'Inter', sans-serif; outline: none; background: var(--white); }
+    .search-wrap input:focus { border-color: var(--blue); }
+    .filter-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .filter-btn { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; border: 1.5px solid var(--gray-lt); background: var(--white); color: var(--gray); cursor: pointer; transition: all 0.15s; font-family: 'Inter', sans-serif; }
+    .filter-btn:hover { border-color: var(--blue); color: var(--blue); }
+    .filter-btn.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+    /* ── TABLE ── */
+    .card { background: var(--white); border-radius: 14px; border: 1px solid var(--gray-lt); box-shadow: 0 1px 4px rgba(0,0,0,0.04); overflow: hidden; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    thead th { text-align: left; padding: 12px 16px; font-size: 12px; font-weight: 700; color: var(--gray); text-transform: uppercase; letter-spacing: 0.05em; background: #FAFAFA; border-bottom: 1px solid var(--gray-lt); white-space: nowrap; }
+    tbody td { padding: 14px 16px; border-bottom: 1px solid var(--gray-lt); color: #374151; vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #FAFAFA; }
+    .user-cell { display: flex; align-items: center; gap: 10px; }
+    .user-avatar { width: 36px; height: 36px; border-radius: 50%; background: #EFF6FF; color: var(--blue); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+    .user-name { font-weight: 600; color: #111827; font-size: 14px; }
+    .user-email { font-size: 12px; color: var(--gray); }
+    .badge-role { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: capitalize; }
+    .role-admin { background: #EFF6FF; color: var(--blue); }
+    .role-treasurer { background: #F5F3FF; color: #7C3AED; }
+    .role-member { background: var(--bg); color: var(--gray); }
+    .badge-status { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .status-active { background: #F0FDF4; color: var(--green); }
+    .status-pending { background: #FFFBEB; color: #D97706; }
+    .status-suspended { background: #FEF2F2; color: var(--red); }
+    .action-menu { display: flex; gap: 6px; }
+    .btn-sm { padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: none; font-family: 'Inter', sans-serif; transition: all 0.15s; }
+    .btn-approve { background: #F0FDF4; color: var(--green); }
+    .btn-approve:hover { background: var(--green); color: #fff; }
+    .btn-role { background: #EFF6FF; color: var(--blue); }
+    .btn-role:hover { background: var(--blue); color: #fff; }
+    .btn-suspend { background: #FEF2F2; color: var(--red); }
+    .btn-suspend:hover { background: var(--red); color: #fff; }
+
+    .table-footer { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-top: 1px solid var(--gray-lt); font-size: 13px; color: var(--gray); flex-wrap: wrap; gap: 10px; }
+    .empty-state { text-align: center; padding: 48px 16px; color: var(--gray); }
+    .empty-state i { font-size: 36px; margin-bottom: 12px; opacity: 0.35; display: block; }
+    .empty-state p { font-size: 13px; }
+
+    /* MODAL */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 500; align-items: center; justify-content: center; padding: 16px; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: var(--white); border-radius: 16px; padding: 28px; width: 100%; max-width: 400px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); animation: modalIn 0.2s ease; }
+    @keyframes modalIn { from { opacity:0; transform:scale(0.95); } to { opacity:1; transform:scale(1); } }
+    .modal-title { font-size: 17px; font-weight: 700; margin-bottom: 16px; }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px; }
+    select { width: 100%; padding: 10px 12px; border: 1.5px solid var(--gray-lt); border-radius: 10px; font-size: 14px; font-family: 'Inter', sans-serif; outline: none; background: var(--white); }
+    select:focus { border-color: var(--blue); }
+    .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+    .btn-cancel { flex: 1; padding: 11px; border: 1.5px solid var(--gray-lt); border-radius: 8px; background: none; font-size: 14px; font-weight: 600; cursor: pointer; color: #374151; font-family: 'Inter', sans-serif; }
+    .btn-confirm { flex: 1; padding: 11px; background: var(--blue); color: #fff; border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif; }
+    .btn-confirm:hover { background: var(--blue-dk); }
+    .spinner { width: 15px; height: 15px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #cc-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: 500; box-shadow: 0 4px 16px rgba(0,0,0,0.2); z-index: 9999; max-width: 90vw; text-align: center; display: none; }
+
+    @media (max-width: 768px) { .sidebar { transform: translateX(-100%); } .sidebar.open { transform: translateX(0); } .sidebar-overlay.show { display: block; } .main { margin-left: 0; } .menu-toggle { display: block; } .page-content { padding: 20px 16px; } }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <!-- ADMIN SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon"><i class="fa-solid fa-shield-halved"></i></div>
+      <div>
+        <div class="sidebar-logo-text">Chesikaki <span class="admin-badge">Admin</span></div>
+        <div class="sidebar-logo-sub">Management Panel</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Overview</div>
+      <a href="admin-dashboard.html" class="nav-item "><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+
+      <div class="nav-section-label">Management</div>
+      <a href="admin-users.html" class="nav-item active"><i class="fa-solid fa-users"></i> Users <span class="badge" id="pendingBadge" style="display:none">0</span></a>
+      <a href="admin-campaigns.html" class="nav-item "><i class="fa-solid fa-hand-holding-heart"></i> Campaigns</a>
+      <a href="admin-elections.html" class="nav-item "><i class="fa-solid fa-ballot-check"></i> Elections</a>
+      <a href="admin-reports.html" class="nav-item "><i class="fa-solid fa-chart-bar"></i> Reports</a>
+
+      <div class="nav-section-label">Content</div>
+      <a href="admin-media.html" class="nav-item "><i class="fa-solid fa-photo-film"></i> Media Hub</a>
+      <a href="documents.html" class="nav-item" target="_blank"><i class="fa-solid fa-folder-open"></i> Documents <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;margin-left:auto;opacity:0.5;"></i></a>
+      <a href="gallery.html" class="nav-item" target="_blank"><i class="fa-solid fa-images"></i> Gallery <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;margin-left:auto;opacity:0.5;"></i></a>
+
+      <div class="nav-section-label">System</div>
+      <a href="admin-settings.html" class="nav-item "><i class="fa-solid fa-gear"></i> Settings & Announcements</a>
+
+      <hr class="sidebar-divider" />
+      <a href="dashboard.html" class="nav-item"><i class="fa-solid fa-arrow-left"></i> Member View</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar" id="sidebarAvatar">A</div>
+        <div>
+          <div class="sidebar-user-name" id="sidebarName">Admin</div>
+          <div class="sidebar-user-role">Administrator</div>
+        </div>
+      </div>
+      <button class="btn-signout" onclick="signOut()"><i class="fa-solid fa-right-from-bracket"></i> Sign Out</button>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-toggle" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+      <div><div class="page-title">User Management</div><div class="page-subtitle">Approve, manage roles, and oversee all members</div></div>
+    </header>
+
+    <div class="page-content">
+      <div class="toolbar">
+        <div class="search-wrap">
+          <i class="fa-solid fa-search"></i>
+          <input type="text" id="searchInput" placeholder="Search by name, phone or ID..." oninput="filterUsers()" />
+        </div>
+        <div class="filter-group">
+          <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+          <button class="filter-btn" onclick="setFilter('pending', this)">Pending</button>
+          <button class="filter-btn" onclick="setFilter('active', this)">Active</button>
+          <button class="filter-btn" onclick="setFilter('suspended', this)">Suspended</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Member</th>
+                <th>Phone</th>
+                <th>ID Number</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Joined</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="usersTable">
+              <tr><td colspan="7"><div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i><p>Loading members...</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-footer">
+          <span id="tableCount">0 members</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ROLE MODAL -->
+<div class="modal-overlay" id="roleModal">
+  <div class="modal">
+    <div class="modal-title">Change Member Role</div>
+    <div class="form-group">
+      <label>Select New Role</label>
+      <select id="roleSelect">
+        <option value="member">Member</option>
+        <option value="treasurer">Treasurer</option>
+        <option value="admin">Admin</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeRoleModal()">Cancel</button>
+      <button class="btn-confirm" id="saveRoleBtn" onclick="saveRole()">Save Role</button>
+    </div>
+  </div>
+</div>
+
+<div id="cc-toast"></div>
+<script src="supabase.js"></script>
+<script>
+  let currentUser = null;
+  let allUsers = [];
+  let currentFilter = 'all';
+  let editingUserId = null;
+
+  async function init() {
+        currentUser = await initPage(['admin', 'treasurer']);
+    if (!currentUser) return;
+    await loadUsers();
+  }
+
+  async function loadUsers() {
+    const { data } = await sb.from('users').select('*').order('created_at', { ascending: false });
+    allUsers = data || [];
+    renderTable();
+  }
+
+  function setFilter(f, btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = f;
+    renderTable();
+  }
+
+  function filterUsers() { renderTable(); }
+
+  function renderTable() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    let filtered = allUsers.filter(u => {
+      const matchFilter = currentFilter === 'all' || u.status === currentFilter;
+      const matchSearch = !search || u.full_name.toLowerCase().includes(search) || (u.phone || '').includes(search) || (u.id_number || '').includes(search);
+      return matchFilter && matchSearch;
+    });
+
+    document.getElementById('tableCount').textContent = `${filtered.length} member${filtered.length !== 1 ? 's' : ''}`;
+    const tbody = document.getElementById('usersTable');
+
+    if (!filtered.length) {
+      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><i class="fa-solid fa-users-slash"></i><p>No members found</p></div></td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(u => {
+      const initials = u.full_name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+      const statusBadge = `<span class="badge-status status-${u.status || 'active'}">${u.status === 'pending' ? '● Pending' : u.status === 'suspended' ? '● Suspended' : '● Active'}</span>`;
+      const roleBadge = `<span class="badge-role role-${u.role}">${u.role}</span>`;
+      const isPending = u.status === 'pending';
+      const isSelf = u.id === currentUser.id;
+
+      return `<tr>
+        <td>
+          <div class="user-cell">
+            <div class="user-avatar">${initials}</div>
+            <div><div class="user-name">${u.full_name}</div><div class="user-email">${u.email || '—'}</div></div>
+          </div>
+        </td>
+        <td>${u.phone ? '+' + u.phone : '—'}</td>
+        <td>${u.id_number || '—'}</td>
+        <td>${roleBadge}</td>
+        <td>${statusBadge}</td>
+        <td>${formatDate(u.created_at)}</td>
+        <td>
+          <div class="action-menu">
+            ${isPending ? `<button class="btn-sm btn-approve" onclick="approveUser('${u.id}')">Approve</button>` : ''}
+            ${!isSelf ? `<button class="btn-sm btn-role" onclick="openRoleModal('${u.id}', '${u.role}')">Role</button>` : ''}
+            ${!isSelf && u.status !== 'suspended' ? `<button class="btn-sm btn-suspend" onclick="suspendUser('${u.id}')">Suspend</button>` : ''}
+            ${!isSelf && u.status === 'suspended' ? `<button class="btn-sm btn-approve" onclick="unsuspendUser('${u.id}')">Restore</button>` : ''}
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  async function approveUser(id) {
+    await sb.from('users').update({ status: 'active' }).eq('id', id);
+    await sb.from('notifications').insert({ user_id: id, message: 'Your account has been approved! Welcome to Chesikaki Comrades 🎉', type: 'system', status: 'unread' });
+    const u = allUsers.find(u => u.id === id);
+    if (u) u.status = 'active';
+    renderTable();
+    showToast('Member approved ✅', 'success');
+  }
+
+  async function suspendUser(id) {
+    if (!confirm('Suspend this member? They will lose access.')) return;
+    await sb.from('users').update({ status: 'suspended' }).eq('id', id);
+    const u = allUsers.find(u => u.id === id);
+    if (u) u.status = 'suspended';
+    renderTable();
+    showToast('Member suspended', 'warning');
+  }
+
+  async function unsuspendUser(id) {
+    await sb.from('users').update({ status: 'active' }).eq('id', id);
+    const u = allUsers.find(u => u.id === id);
+    if (u) u.status = 'active';
+    renderTable();
+    showToast('Member restored ✅', 'success');
+  }
+
+  function openRoleModal(id, role) {
+    editingUserId = id;
+    document.getElementById('roleSelect').value = role;
+    document.getElementById('roleModal').classList.add('show');
+  }
+  function closeRoleModal() { document.getElementById('roleModal').classList.remove('show'); editingUserId = null; }
+
+  async function saveRole() {
+    const newRole = document.getElementById('roleSelect').value;
+    const btn = document.getElementById('saveRoleBtn');
+    btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+    await sb.from('users').update({ role: newRole }).eq('id', editingUserId);
+    const u = allUsers.find(u => u.id === editingUserId);
+    if (u) u.role = newRole;
+    closeRoleModal();
+    renderTable();
+    showToast('Role updated ✅', 'success');
+    btn.disabled = false; btn.textContent = 'Save Role';
+  }
+
+  function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('sidebarOverlay').classList.toggle('show'); }
+  function closeSidebar() { document.getElementById('sidebar').classList.remove('open'); document.getElementById('sidebarOverlay').classList.remove('show'); }
+  init();
+</script>
+</body>
+</html>

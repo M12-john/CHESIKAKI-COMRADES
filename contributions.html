@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contributions — Chesikaki Comrades</title>
+  
+  <link rel="icon" href="/favicon.ico" sizes="32x32 16x16" type="image/x-icon" />
+  <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --blue: #2563EB; --blue-dk: #1E3A8A; --green: #16A34A;
+      --orange: #F59E0B; --red: #DC2626; --bg: #F3F4F6;
+      --white: #ffffff; --gray: #6B7280; --gray-lt: #E5E7EB; --sidebar: 240px;
+    }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: #111827; }
+    .layout { display: flex; min-height: 100vh; }
+
+    /* Sidebar — same as dashboard */
+    .sidebar {
+      width: var(--sidebar); background: var(--blue-dk); color: #fff;
+      display: flex; flex-direction: column;
+      position: fixed; top: 0; left: 0; height: 100vh; z-index: 200; transition: transform 0.3s;
+    }
+    .sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 10px; }
+    .sidebar-logo-icon { width: 36px; height: 36px; background: rgba(255,255,255,0.15); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .sidebar-logo-icon i { font-size: 16px; }
+    .sidebar-logo-text { font-size: 13px; font-weight: 700; line-height: 1.3; }
+    .sidebar-logo-sub { font-size: 11px; opacity: 0.6; font-weight: 400; }
+    .sidebar-nav { flex: 1; padding: 16px 12px; overflow-y: auto; }
+    .nav-section-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255,255,255,0.4); padding: 12px 8px 6px; margin-top: 8px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; text-decoration: none; color: rgba(255,255,255,0.75); font-size: 14px; font-weight: 500; transition: background 0.15s, color 0.15s; margin-bottom: 2px; cursor: pointer; border: none; background: none; width: 100%; text-align: left; }
+    .nav-item i { width: 18px; text-align: center; font-size: 15px; }
+    .nav-item:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    .nav-item.active { background: rgba(255,255,255,0.15); color: #fff; font-weight: 600; }
+    .nav-item .badge { margin-left: auto; background: var(--red); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 10px; }
+    .sidebar-footer { padding: 16px 12px; border-top: 1px solid rgba(255,255,255,0.1); }
+    .sidebar-user { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; margin-bottom: 8px; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0; }
+    .sidebar-user-info { overflow: hidden; }
+    .sidebar-user-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar-user-role { font-size: 11px; color: rgba(255,255,255,0.5); text-transform: capitalize; }
+    .btn-signout { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 8px; font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.6); background: none; border: none; cursor: pointer; width: 100%; transition: background 0.15s, color 0.15s; }
+    .btn-signout:hover { background: rgba(220,38,38,0.2); color: #FCA5A5; }
+
+    .main { margin-left: var(--sidebar); flex: 1; display: flex; flex-direction: column; }
+    .topbar { background: var(--white); border-bottom: 1px solid var(--gray-lt); padding: 0 28px; height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .menu-toggle { display: none; background: none; border: none; cursor: pointer; font-size: 18px; color: var(--gray); padding: 4px; }
+    .page-title { font-size: 18px; font-weight: 700; color: #111827; }
+    .page-subtitle { font-size: 13px; color: var(--gray); margin-top: 1px; }
+    .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 150; }
+
+    .page-content { padding: 28px; flex: 1; max-width: 1100px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.4fr; gap: 24px; margin-bottom: 24px; }
+    .card { background: var(--white); border-radius: 14px; padding: 24px; border: 1px solid var(--gray-lt); box-shadow: 0 1px 4px rgba(0,0,0,0.04); }
+    .card-title { font-size: 16px; font-weight: 700; color: #111827; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+    .card-title i { color: var(--blue); }
+
+    /* ── MPESA FORM ── */
+    .mpesa-logo {
+      display: flex; align-items: center; gap: 10px;
+      background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 12px;
+      padding: 14px 16px; margin-bottom: 20px;
+    }
+    .mpesa-logo img { height: 28px; }
+    .mpesa-logo-text { font-size: 14px; font-weight: 600; color: #15803D; }
+    .mpesa-logo-sub { font-size: 12px; color: #16A34A; }
+
+    .form-group { margin-bottom: 18px; }
+    label { display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px; }
+    .input-wrap { position: relative; }
+    .input-wrap i.icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--gray); font-size: 14px; pointer-events: none; }
+    input[type="text"], input[type="tel"], input[type="number"] {
+      width: 100%; padding: 11px 13px 11px 40px;
+      border: 1.5px solid var(--gray-lt); border-radius: 10px;
+      font-size: 14px; font-family: 'Inter', sans-serif; outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s; background: var(--white); color: #111827;
+    }
+    input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+    .field-hint { font-size: 11px; color: var(--gray); margin-top: 4px; }
+
+    /* Amount presets */
+    .amount-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
+    .preset-btn {
+      padding: 10px; border: 1.5px solid var(--gray-lt); border-radius: 8px;
+      background: var(--white); font-size: 13px; font-weight: 600; color: #374151;
+      cursor: pointer; transition: all 0.15s; text-align: center;
+    }
+    .preset-btn:hover { border-color: var(--blue); color: var(--blue); background: #EFF6FF; }
+    .preset-btn.selected { border-color: var(--blue); background: #EFF6FF; color: var(--blue); }
+
+    .btn-mpesa {
+      width: 100%; padding: 14px; background: var(--green); color: #fff;
+      border: none; border-radius: 10px; font-size: 15px; font-weight: 700;
+      cursor: pointer; font-family: 'Inter', sans-serif;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: background 0.2s;
+    }
+    .btn-mpesa:hover { background: #15803D; }
+    .btn-mpesa:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── STK PROMPT ── */
+    .stk-prompt {
+      display: none; background: #F0FDF4; border: 1px solid #BBF7D0;
+      border-radius: 12px; padding: 20px; text-align: center; margin-top: 16px;
+    }
+    .stk-prompt.show { display: block; }
+    .stk-icon { font-size: 36px; margin-bottom: 10px; }
+    .stk-prompt h4 { font-size: 15px; font-weight: 700; color: #15803D; margin-bottom: 6px; }
+    .stk-prompt p { font-size: 13px; color: #16A34A; line-height: 1.6; }
+    .stk-timer { font-size: 12px; color: var(--gray); margin-top: 8px; }
+
+    /* ── HISTORY TABLE ── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    thead th { text-align: left; padding: 10px 14px; font-size: 12px; font-weight: 600; color: var(--gray); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--gray-lt); }
+    tbody td { padding: 12px 14px; border-bottom: 1px solid var(--gray-lt); color: #374151; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #FAFAFA; }
+    .badge-status { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .badge-confirmed { background: #F0FDF4; color: var(--green); }
+    .badge-pending { background: #FFFBEB; color: #D97706; }
+    .badge-failed { background: #FEF2F2; color: var(--red); }
+
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 24px; }
+    .mini-stat { background: var(--white); border-radius: 12px; padding: 16px; border: 1px solid var(--gray-lt); text-align: center; }
+    .mini-stat-value { font-size: 20px; font-weight: 800; color: #111827; }
+    .mini-stat-label { font-size: 12px; color: var(--gray); margin-top: 2px; }
+
+    .empty-state { text-align: center; padding: 36px 16px; color: var(--gray); }
+    .empty-state i { font-size: 32px; margin-bottom: 10px; opacity: 0.4; display: block; }
+    .empty-state p { font-size: 13px; }
+
+    #cc-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: 500; box-shadow: 0 4px 16px rgba(0,0,0,0.2); z-index: 9999; max-width: 90vw; text-align: center; display: none; }
+    @keyframes slideUp { from { opacity:0;transform:translateX(-50%) translateY(20px); } to { opacity:1;transform:translateX(-50%) translateY(0); } }
+
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    @media (max-width: 768px) { .sidebar { transform: translateX(-100%); } .sidebar.open { transform: translateX(0); } .sidebar-overlay.show { display: block; } .main { margin-left: 0; } .menu-toggle { display: block; } .page-content { padding: 20px 16px; } .stats-row { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 480px) { .stats-row { grid-template-columns: 1fr 1fr; } .amount-presets { grid-template-columns: repeat(3, 1fr); } }
+  </style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon"><i class="fa-solid fa-people-group"></i></div>
+      <div>
+        <div class="sidebar-logo-text">Chesikaki Comrades</div>
+        <div class="sidebar-logo-sub">Community Platform</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="dashboard.html" class="nav-item"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+      <a href="contributions.html" class="nav-item active"><i class="fa-solid fa-wallet"></i> Contributions</a>
+      <a href="fundraising.html" class="nav-item"><i class="fa-solid fa-hand-holding-heart"></i> Fundraising</a>
+      <a href="elections.html" class="nav-item"><i class="fa-solid fa-ballot-check"></i> Elections</a>
+      <div class="nav-section-label">Account</div>
+      <a href="notifications.html" class="nav-item"><i class="fa-solid fa-bell"></i> Notifications</a>
+      <a href="profile.html" class="nav-item"><i class="fa-solid fa-user"></i> My Profile</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar" id="sidebarAvatar">?</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="sidebarName">Loading...</div>
+          <div class="sidebar-user-role" id="sidebarRole">member</div>
+        </div>
+      </div>
+      <button class="btn-signout" onclick="signOut()"><i class="fa-solid fa-right-from-bracket"></i> Sign Out</button>
+    </div>
+  </aside>
+
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+        <div>
+          <div class="page-title">Contributions</div>
+          <div class="page-subtitle">Pay your dues and track your history</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-content">
+
+      <!-- MINI STATS -->
+      <div class="stats-row">
+        <div class="mini-stat">
+          <div class="mini-stat-value" id="statTotal">—</div>
+          <div class="mini-stat-label">Total Contributed</div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-stat-value" id="statCount">—</div>
+          <div class="mini-stat-label">Payments Made</div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-stat-value" id="statLast">—</div>
+          <div class="mini-stat-label">Last Payment</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+
+        <!-- MPESA PAYMENT FORM -->
+        <div class="card">
+          <div class="card-title"><i class="fa-solid fa-mobile-screen-button"></i> Make a Contribution</div>
+
+          <div class="mpesa-logo">
+            <div style="width:40px;height:40px;background:#16A34A;border-radius:8px;display:flex;align-items:center;justify-content:center;">
+              <i class="fa-solid fa-mobile-screen-button" style="color:#fff;font-size:18px;"></i>
+            </div>
+            <div>
+              <div class="mpesa-logo-text">M-Pesa STK Push</div>
+              <div class="mpesa-logo-sub">Payment sent to your phone</div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Select Amount (KES)</label>
+            <div class="amount-presets" id="presets">
+              <button class="preset-btn" onclick="selectPreset(this, 200)">200</button>
+              <button class="preset-btn" onclick="selectPreset(this, 500)">500</button>
+              <button class="preset-btn" onclick="selectPreset(this, 1000)">1,000</button>
+              <button class="preset-btn" onclick="selectPreset(this, 1500)">1,500</button>
+              <button class="preset-btn" onclick="selectPreset(this, 2000)">2,000</button>
+              <button class="preset-btn" onclick="selectPreset(this, 5000)">5,000</button>
+            </div>
+            <div class="input-wrap">
+              <i class="fa-solid fa-coins icon"></i>
+              <input type="number" id="amount" placeholder="Or enter custom amount" min="10" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="phone">M-Pesa Phone Number</label>
+            <div class="input-wrap">
+              <i class="fa-solid fa-phone icon"></i>
+              <input type="tel" id="phone" placeholder="0712345678" maxlength="12" />
+            </div>
+            <div class="field-hint">The STK push will be sent to this number.</div>
+          </div>
+
+          <button class="btn-mpesa" id="payBtn" onclick="initiatePayment()">
+            <i class="fa-solid fa-mobile-screen-button"></i> Send STK Push
+          </button>
+
+          <!-- STK WAITING STATE -->
+          <div class="stk-prompt" id="stkPrompt">
+            <div class="stk-icon">📱</div>
+            <h4>Check your phone!</h4>
+            <p>An M-Pesa prompt has been sent to <strong id="stkPhone"></strong>.<br/>Enter your M-Pesa PIN to complete the payment.</p>
+            <div class="stk-timer" id="stkTimer">Waiting for confirmation...</div>
+          </div>
+        </div>
+
+        <!-- HISTORY -->
+        <div class="card">
+          <div class="card-title"><i class="fa-solid fa-clock-rotate-left"></i> Payment History</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Amount</th>
+                  <th>Receipt</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="historyBody">
+                <tr><td colspan="4"><div class="empty-state"><i class="fa-solid fa-wallet"></i><p>No contributions yet</p></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div id="cc-toast"></div>
+
+<script src="supabase.js"></script>
+<script>
+  let currentUser = null;
+  let selectedAmount = null;
+  let pollInterval = null;
+  let promptCountdownInterval = null;
+
+  function clearPaymentTimers() {
+    if (pollInterval) {
+      clearInterval(pollInterval);
+      pollInterval = null;
+    }
+    if (promptCountdownInterval) {
+      clearInterval(promptCountdownInterval);
+      promptCountdownInterval = null;
+    }
+  }
+
+  function showPromptCountdown(seconds = 25) {
+    clearPaymentTimers();
+    const promptEl = document.getElementById('stkPrompt');
+    const timerEl = document.getElementById('stkTimer');
+    promptEl.classList.add('show');
+
+    let remaining = seconds;
+    timerEl.textContent = `Waiting for confirmation... (${remaining}s)`;
+
+    promptCountdownInterval = setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        clearInterval(promptCountdownInterval);
+        promptCountdownInterval = null;
+        promptEl.classList.remove('show');
+        showToast('Prompt timed out. Please try again if needed.', 'warning');
+        return;
+      }
+      timerEl.textContent = `Waiting for confirmation... (${remaining}s)`;
+    }, 1000);
+  }
+
+  async function init() {
+    const session = await requireAuth();
+    if (!session) return;
+    currentUser = await getUser();
+    if (!currentUser) { signOut(); return; }
+
+    // Pre-fill phone from profile
+    document.getElementById('phone').value = currentUser.phone
+      ? currentUser.phone.replace('254', '0')
+      : '';
+
+    const name = currentUser.full_name;
+    document.getElementById('sidebarName').textContent = name;
+    document.getElementById('sidebarRole').textContent = currentUser.role;
+    document.getElementById('sidebarAvatar').textContent = name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+
+    await loadHistory();
+  }
+
+  function selectPreset(btn, amount) {
+    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    selectedAmount = amount;
+    document.getElementById('amount').value = amount;
+  }
+
+  async function loadHistory() {
+    const { data } = await sb
+      .from('contributions')
+      .select('*')
+      .eq('user_id', currentUser.id)
+      .eq('status', 'confirmed')
+      .order('created_at', { ascending: false })
+      .limit(20);
+
+    // Stats
+    const confirmed = data || [];
+    const total = confirmed.reduce((s, c) => s + Number(c.amount), 0);
+    document.getElementById('statTotal').textContent = formatKES(total);
+    document.getElementById('statCount').textContent = confirmed.length;
+    document.getElementById('statLast').textContent = confirmed.length > 0 ? formatDate(confirmed[0].created_at) : '—';
+
+    const tbody = document.getElementById('historyBody');
+    if (!data || data.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="4"><div class="empty-state"><i class="fa-solid fa-wallet"></i><p>No successful payments yet.</p></div></td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = data.map(c => {
+      const badgeClass = 'badge-confirmed';
+      return `
+        <tr>
+          <td>${formatDate(c.created_at)}</td>
+          <td style="font-weight:700;">${formatKES(c.amount)}</td>
+          <td style="font-size:12px;color:var(--gray);">${c.receipt_number || '—'}</td>
+          <td><span class="badge-status ${badgeClass}">${c.status}</span></td>
+        </tr>`;
+    }).join('');
+  }
+
+  async function initiatePayment() {
+    const amountVal = document.getElementById('amount').value;
+    const phone = document.getElementById('phone').value.trim();
+    const btn = document.getElementById('payBtn');
+
+    if (!amountVal || Number(amountVal) < 10) {
+      showToast('Please enter a valid amount (min KES 10)', 'error'); return;
+    }
+    if (!phone) {
+      showToast('Please enter your M-Pesa phone number', 'error'); return;
+    }
+    if (!/^(07|01)\d{8}$/.test(phone)) {
+      showToast('Enter a valid Kenyan phone number (07XX or 01XX)', 'error'); return;
+    }
+
+    const amount = Number(amountVal);
+    const formattedPhone = phone.replace(/^0/, '254');
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Sending to phone...';
+
+    try {
+      // Insert a pending contribution record
+      const { data: contrib, error: insertErr } = await sb.from('contributions').insert({
+        user_id: currentUser.id,
+        amount: amount,
+        status: 'pending',
+        phone: formattedPhone
+      }).select().single();
+
+      if (insertErr) throw insertErr;
+
+      // Call the Edge Function for STK Push
+      const { data: { session } } = await sb.auth.getSession();
+      const token = session?.access_token;
+      if (!token) throw new Error('Login session expired. Please refresh and try again.');
+
+      const { data: stkData, error: stkErr } = await sb.functions.invoke('mpesa-stk-push', {
+        body: {
+          phone: formattedPhone,
+          amount: amount,
+          contribution_id: contrib.id,
+          account_ref: `CC-${currentUser.id.slice(0, 8).toUpperCase()}`,
+          description: 'Chesikaki Comrades Contribution'
+        },
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+
+      if (stkErr || !stkData?.success) {
+        throw new Error(stkData?.message || 'STK push failed');
+      }
+
+      // Show waiting state
+      document.getElementById('stkPhone').textContent = phone;
+      showPromptCountdown(25);
+      showToast('STK push sent! Check your phone 📱', 'success');
+
+      // Short confirmation check window
+      let attempts = 0;
+      pollInterval = setInterval(async () => {
+        try {
+          attempts += 1;
+          const { data: updated } = await sb
+            .from('contributions')
+            .select('status, receipt_number')
+            .eq('id', contrib.id)
+            .single();
+
+          if (updated?.status === 'confirmed') {
+            clearPaymentTimers();
+            document.getElementById('stkPrompt').classList.remove('show');
+            showToast(`Payment confirmed! Receipt: ${updated.receipt_number} ✅`, 'success');
+            document.getElementById('amount').value = '';
+            selectedAmount = null;
+            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('selected'));
+            await loadHistory();
+          } else if (updated?.status === 'failed' || attempts >= 25) {
+            clearPaymentTimers();
+            document.getElementById('stkPrompt').classList.remove('show');
+            if (updated?.status === 'failed') {
+              showToast('Payment was cancelled or failed. Try again.', 'error');
+            } else {
+              showToast('Prompt timed out. Please try again if needed.', 'warning');
+            }
+            await loadHistory();
+          }
+        } catch (err) {
+          console.error('Payment polling error:', err);
+          clearPaymentTimers();
+          document.getElementById('stkPrompt').classList.remove('show');
+          showToast('Payment check interrupted. Please try again.', 'warning');
+        }
+      }, 1000);
+
+    } catch (err) {
+      console.error(err);
+      showToast(err.message || 'Payment failed. Please try again.', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-mobile-screen-button"></i> Send STK Push';
+    }
+  }
+
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('sidebarOverlay').classList.toggle('show');
+  }
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebarOverlay').classList.remove('show');
+  }
+
+  init();
+</script>
+</body>
+</html>

@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Campaigns — Admin | Chesikaki Comrades</title>
+  
+  <link rel="icon" href="/favicon.ico" sizes="32x32 16x16" type="image/x-icon" />
+  <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --blue: #2563EB; --blue-dk: #1E3A8A; --green: #16A34A; --orange: #F59E0B; --red: #DC2626; --bg: #F3F4F6; --white: #ffffff; --gray: #6B7280; --gray-lt: #E5E7EB; --sidebar: 240px; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: #111827; }
+    .layout { display: flex; min-height: 100vh; }
+    /* sidebar — same dark theme */
+    .sidebar { width: var(--sidebar); background: #0F172A; color: #fff; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 200; transition: transform 0.3s; }
+    .sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; gap: 10px; }
+    .sidebar-logo-icon { width: 36px; height: 36px; background: var(--blue); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .sidebar-logo-icon i { font-size: 16px; }
+    .sidebar-logo-text { font-size: 13px; font-weight: 700; }
+    .sidebar-logo-sub { font-size: 11px; opacity: 0.5; }
+    .admin-badge { background: var(--blue); color: #fff; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 7px; border-radius: 4px; margin-left: 4px; }
+    .sidebar-nav { flex: 1; padding: 16px 12px; overflow-y: auto; }
+    .nav-section-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255,255,255,0.3); padding: 12px 8px 6px; margin-top: 8px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; text-decoration: none; color: rgba(255,255,255,0.65); font-size: 14px; font-weight: 500; transition: background 0.15s; margin-bottom: 2px; cursor: pointer; border: none; background: none; width: 100%; text-align: left; }
+    .nav-item i { width: 18px; text-align: center; font-size: 15px; }
+    .nav-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .nav-item.active { background: var(--blue); color: #fff; font-weight: 600; }
+    .sidebar-divider { border: none; border-top: 1px solid rgba(255,255,255,0.08); margin: 8px 12px; }
+    .sidebar-footer { padding: 16px 12px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .sidebar-user { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 8px; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--blue); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0; }
+    .sidebar-user-name { font-size: 13px; font-weight: 600; }
+    .sidebar-user-role { font-size: 11px; color: rgba(255,255,255,0.4); }
+    .btn-signout { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 8px; font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.5); background: none; border: none; cursor: pointer; width: 100%; transition: background 0.15s; }
+    .btn-signout:hover { background: rgba(220,38,38,0.2); color: #FCA5A5; }
+    .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 150; }
+    .main { margin-left: var(--sidebar); flex: 1; display: flex; flex-direction: column; }
+    .topbar { background: var(--white); border-bottom: 1px solid var(--gray-lt); padding: 0 28px; height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .menu-toggle { display: none; background: none; border: none; cursor: pointer; font-size: 18px; color: var(--gray); }
+    .page-title { font-size: 18px; font-weight: 700; }
+    .page-subtitle { font-size: 13px; color: var(--gray); margin-top: 1px; }
+    .btn-primary { padding: 10px 20px; background: var(--blue); color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif; display: flex; align-items: center; gap: 7px; transition: background 0.15s; }
+    .btn-primary:hover { background: var(--blue-dk); }
+    .page-content { padding: 28px; flex: 1; }
+
+    /* TABS */
+    .tabs { display: flex; gap: 4px; background: var(--white); border: 1px solid var(--gray-lt); border-radius: 10px; padding: 4px; width: fit-content; margin-bottom: 24px; }
+    .tab-btn { padding: 8px 20px; border-radius: 7px; font-size: 14px; font-weight: 600; border: none; cursor: pointer; background: none; color: var(--gray); transition: all 0.15s; font-family: 'Inter', sans-serif; }
+    .tab-btn.active { background: var(--blue); color: #fff; }
+
+    /* CAMPAIGNS GRID */
+    .campaigns-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+    .camp-card { background: var(--white); border-radius: 14px; border: 1px solid var(--gray-lt); overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.04); }
+    .camp-card-body { padding: 20px; }
+    .camp-type { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; text-transform: uppercase; padding: 3px 10px; border-radius: 20px; margin-bottom: 10px; }
+    .type-funeral { background: #F5F3FF; color: #7C3AED; }
+    .type-medical { background: #FEF2F2; color: var(--red); }
+    .type-education { background: #EFF6FF; color: var(--blue); }
+    .type-general { background: #F0FDF4; color: var(--green); }
+    .camp-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+    .camp-desc { font-size: 13px; color: var(--gray); line-height: 1.6; margin-bottom: 14px; }
+    .progress-bar { height: 7px; background: var(--gray-lt); border-radius: 4px; overflow: hidden; margin-bottom: 6px; }
+    .progress-fill { height: 100%; border-radius: 4px; }
+    .camp-amounts { display: flex; justify-content: space-between; font-size: 12px; color: var(--gray); margin-bottom: 14px; }
+    .camp-amounts strong { color: #111827; }
+    .camp-footer { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-top: 1px solid var(--gray-lt); background: #FAFAFA; }
+    .camp-date { font-size: 12px; color: var(--gray); }
+    .camp-actions { display: flex; gap: 8px; }
+    .btn-sm { padding: 6px 12px; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer; border: none; font-family: 'Inter', sans-serif; transition: all 0.15s; }
+    .btn-edit { background: #EFF6FF; color: var(--blue); }
+    .btn-edit:hover { background: var(--blue); color: #fff; }
+    .btn-close-camp { background: #FEF2F2; color: var(--red); }
+    .btn-close-camp:hover { background: var(--red); color: #fff; }
+    .btn-reopen { background: #F0FDF4; color: var(--green); }
+    .btn-reopen:hover { background: var(--green); color: #fff; }
+
+    .empty-state { text-align: center; padding: 56px 16px; color: var(--gray); }
+    .empty-state i { font-size: 40px; margin-bottom: 14px; opacity: 0.35; display: block; }
+    .empty-state h3 { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+    .empty-state p { font-size: 13px; }
+
+    /* MODAL */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 500; align-items: flex-start; justify-content: center; padding: 24px 16px; overflow-y: auto; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: var(--white); border-radius: 20px; padding: 28px; width: 100%; max-width: 520px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); animation: modalIn 0.2s ease; margin: auto; }
+    @keyframes modalIn { from { opacity:0; transform:scale(0.95) translateY(10px); } to { opacity:1; transform:scale(1) translateY(0); } }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+    .modal-title { font-size: 18px; font-weight: 700; }
+    .modal-close { background: none; border: none; cursor: pointer; color: var(--gray); font-size: 18px; }
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px; }
+    input[type="text"], input[type="number"], input[type="date"], select, textarea { width: 100%; padding: 11px 13px; border: 1.5px solid var(--gray-lt); border-radius: 10px; font-size: 14px; font-family: 'Inter', sans-serif; outline: none; background: var(--white); }
+    input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+    textarea { resize: vertical; min-height: 90px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 22px; }
+    .btn-cancel { flex: 1; padding: 12px; border: 1.5px solid var(--gray-lt); border-radius: 10px; background: none; font-size: 14px; font-weight: 600; cursor: pointer; color: #374151; font-family: 'Inter', sans-serif; }
+    .btn-save { flex: 2; padding: 12px; background: var(--blue); color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-save:hover { background: var(--blue-dk); }
+    .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+    .spinner { width: 15px; height: 15px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #cc-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: 500; box-shadow: 0 4px 16px rgba(0,0,0,0.2); z-index: 9999; max-width: 90vw; text-align: center; display: none; }
+
+    @media (max-width: 768px) { .sidebar { transform: translateX(-100%); } .sidebar.open { transform: translateX(0); } .sidebar-overlay.show { display: block; } .main { margin-left: 0; } .menu-toggle { display: block; } .page-content { padding: 20px 16px; } .campaigns-grid { grid-template-columns: 1fr; } .form-row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <!-- ADMIN SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon"><i class="fa-solid fa-shield-halved"></i></div>
+      <div>
+        <div class="sidebar-logo-text">Chesikaki <span class="admin-badge">Admin</span></div>
+        <div class="sidebar-logo-sub">Management Panel</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Overview</div>
+      <a href="admin-dashboard.html" class="nav-item "><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+
+      <div class="nav-section-label">Management</div>
+      <a href="admin-users.html" class="nav-item "><i class="fa-solid fa-users"></i> Users <span class="badge" id="pendingBadge" style="display:none">0</span></a>
+      <a href="admin-campaigns.html" class="nav-item active"><i class="fa-solid fa-hand-holding-heart"></i> Campaigns</a>
+      <a href="admin-elections.html" class="nav-item "><i class="fa-solid fa-ballot-check"></i> Elections</a>
+      <a href="admin-reports.html" class="nav-item "><i class="fa-solid fa-chart-bar"></i> Reports</a>
+
+      <div class="nav-section-label">Content</div>
+      <a href="admin-media.html" class="nav-item "><i class="fa-solid fa-photo-film"></i> Media Hub</a>
+      <a href="documents.html" class="nav-item" target="_blank"><i class="fa-solid fa-folder-open"></i> Documents <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;margin-left:auto;opacity:0.5;"></i></a>
+      <a href="gallery.html" class="nav-item" target="_blank"><i class="fa-solid fa-images"></i> Gallery <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;margin-left:auto;opacity:0.5;"></i></a>
+
+      <div class="nav-section-label">System</div>
+      <a href="admin-settings.html" class="nav-item "><i class="fa-solid fa-gear"></i> Settings & Announcements</a>
+
+      <hr class="sidebar-divider" />
+      <a href="dashboard.html" class="nav-item"><i class="fa-solid fa-arrow-left"></i> Member View</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar" id="sidebarAvatar">A</div>
+        <div>
+          <div class="sidebar-user-name" id="sidebarName">Admin</div>
+          <div class="sidebar-user-role">Administrator</div>
+        </div>
+      </div>
+      <button class="btn-signout" onclick="signOut()"><i class="fa-solid fa-right-from-bracket"></i> Sign Out</button>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+        <div><div class="page-title">Campaign Management</div><div class="page-subtitle">Create and manage fundraising campaigns</div></div>
+      </div>
+      <button class="btn-primary" onclick="openModal()"><i class="fa-solid fa-plus"></i> New Campaign</button>
+    </header>
+
+    <div class="page-content">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('active', this)">Active</button>
+        <button class="tab-btn" onclick="switchTab('closed', this)">Closed</button>
+      </div>
+      <div id="tab-active"><div class="campaigns-grid" id="activeCamps"><div class="empty-state"><i class="fa-solid fa-spinner fa-spin"></i><h3>Loading...</h3></div></div></div>
+      <div id="tab-closed" style="display:none;"><div class="campaigns-grid" id="closedCamps"><div class="empty-state"><i class="fa-solid fa-circle-check"></i><h3>Loading...</h3></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- CREATE/EDIT MODAL -->
+<div class="modal-overlay" id="campModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">New Campaign</div>
+      <button class="modal-close" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="form-group">
+      <label>Campaign Title</label>
+      <input type="text" id="campTitle" placeholder="e.g. Medical Emergency Fund" />
+    </div>
+    <div class="form-group">
+      <label>Campaign Type</label>
+      <select id="campType">
+        <option value="general">General Fund</option>
+        <option value="funeral">Funeral Support</option>
+        <option value="medical">Medical Fund</option>
+        <option value="education">School Fees</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Description</label>
+      <textarea id="campDesc" placeholder="Briefly describe the campaign and who it supports..."></textarea>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Target Amount (KES)</label>
+        <input type="number" id="campTarget" placeholder="50000" min="100" />
+      </div>
+      <div class="form-group">
+        <label>End Date (optional)</label>
+        <input type="date" id="campEndDate" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Campaign Image <span style="font-weight:400;color:var(--gray);">(optional — poster or photo)</span></label>
+      <div id="campImgZone" onclick="document.getElementById('campImgFile').click()"
+        style="border:2px dashed var(--gray-lt);border-radius:12px;padding:20px;text-align:center;cursor:pointer;transition:all 0.2s;background:var(--bg);"
+        ondragover="event.preventDefault();this.style.borderColor='var(--blue)';this.style.background='#EFF6FF';"
+        ondragleave="this.style.borderColor='var(--gray-lt)';this.style.background='var(--bg)';"
+        ondrop="campImgDrop(event)">
+        <div id="campImgPlaceholder">
+          <i class="fa-solid fa-image" style="font-size:26px;color:var(--gray);display:block;margin-bottom:8px;"></i>
+          <p style="font-size:13px;color:var(--gray);margin-bottom:4px;">Click to upload or drag & drop</p>
+          <span style="font-size:11px;color:var(--gray);">JPG, PNG, WebP · Max 5MB</span>
+        </div>
+        <input type="file" id="campImgFile" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="campImgFileSelected(this)" />
+      </div>
+      <div id="campImgPreview" style="display:none;margin-top:8px;position:relative;border-radius:10px;overflow:hidden;height:140px;">
+        <img id="campImgPreviewImg" src="" alt="Campaign preview" style="width:100%;height:100%;object-fit:cover;" />
+        <button onclick="removeCampImg(event)" style="position:absolute;top:6px;right:6px;background:rgba(220,38,38,0.85);color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:600;cursor:pointer;">
+          <i class="fa-solid fa-xmark"></i> Remove
+        </button>
+      </div>
+      <div id="campImgProgress" style="display:none;margin-top:8px;">
+        <div style="height:5px;background:var(--gray-lt);border-radius:3px;overflow:hidden;">
+          <div id="campImgProgFill" style="height:100%;background:var(--blue);border-radius:3px;width:0%;transition:width 0.3s;"></div>
+        </div>
+        <div style="font-size:11px;color:var(--gray);margin-top:3px;" id="campImgProgLabel">Uploading...</div>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" id="saveCampBtn" onclick="saveCampaign()"><i class="fa-solid fa-floppy-disk"></i> Save Campaign</button>
+    </div>
+  </div>
+</div>
+
+<div id="cc-toast"></div>
+<script src="supabase.js"></script>
+<script>
+  let currentUser = null;
+  let editingCampId = null;
+  let selectedCampImgFile = null;
+  let currentCampImgUrl   = null;
+  const TYPE_LABELS = { funeral: { label: 'Funeral', cls: 'type-funeral' }, medical: { label: 'Medical', cls: 'type-medical' }, education: { label: 'School Fees', cls: 'type-education' }, general: { label: 'General', cls: 'type-general' } };
+
+  async function init() {
+        currentUser = await initPage(['admin', 'treasurer']);
+    if (!currentUser) return;
+    await loadActive();
+  }
+
+  function switchTab(tab, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-active').style.display = tab === 'active' ? 'block' : 'none';
+    document.getElementById('tab-closed').style.display = tab === 'closed' ? 'block' : 'none';
+    if (tab === 'closed') loadClosed();
+  }
+
+  function campCardHTML(c, isActive) {
+    const pct = c.target_amount > 0 ? Math.min(100, Math.round((c.raised_amount / c.target_amount) * 100)) : 0;
+    const color = pct >= 75 ? 'var(--green)' : pct >= 40 ? 'var(--orange)' : 'var(--blue)';
+    const type = TYPE_LABELS[c.campaign_type] || TYPE_LABELS.general;
+    return `
+      ${c.image_url ? '<div style="width:100%;height:155px;overflow:hidden;border-bottom:1px solid var(--gray-lt);"><img src="' + c.image_url + '" alt="' + (c.title||'') + '" style="width:100%;height:100%;object-fit:cover;" loading="lazy" /></div>' : ''}
+      <div class="camp-card">
+        <div class="camp-card-body">
+          <span class="camp-type ${type.cls}">${type.label}</span>
+          <div class="camp-title">${c.title}</div>
+          <div class="camp-desc">${c.description || 'No description.'}</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${color};"></div></div>
+          <div class="camp-amounts">
+            <span><strong>${formatKES(c.raised_amount)}</strong> raised</span>
+            <span>Target: <strong>${formatKES(c.target_amount)}</strong></span>
+          </div>
+        </div>
+        <div class="camp-footer">
+          <div class="camp-date">${c.end_date ? 'Ends ' + formatDate(c.end_date) : 'No deadline'}</div>
+          <div class="camp-actions">
+            ${isActive ? `
+              <button class="btn-sm btn-edit" onclick="editCampaign('${c.id}')"><i class="fa-solid fa-pen"></i> Edit</button>
+              <button class="btn-sm btn-close-camp" onclick="closeCampaign('${c.id}')"><i class="fa-solid fa-lock"></i> Close</button>
+            ` : `
+              <button class="btn-sm btn-reopen" onclick="reopenCampaign('${c.id}')"><i class="fa-solid fa-rotate-left"></i> Reopen</button>
+            `}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  async function loadActive() {
+    const { data } = await sb.from('campaigns').select('*').eq('status', 'active').order('created_at', { ascending: false });
+    const el = document.getElementById('activeCamps');
+    if (!data || !data.length) { el.innerHTML = `<div class="empty-state"><i class="fa-solid fa-hand-holding-heart"></i><h3>No active campaigns</h3><p>Click "New Campaign" to create one.</p></div>`; return; }
+    el.innerHTML = data.map(c => campCardHTML(c, true)).join('');
+  }
+
+  async function loadClosed() {
+    const { data } = await sb.from('campaigns').select('*').eq('status', 'closed').order('created_at', { ascending: false });
+    const el = document.getElementById('closedCamps');
+    if (!data || !data.length) { el.innerHTML = `<div class="empty-state"><i class="fa-solid fa-circle-check"></i><h3>No closed campaigns</h3><p>Closed campaigns appear here.</p></div>`; return; }
+    el.innerHTML = data.map(c => campCardHTML(c, false)).join('');
+  }
+
+  function openModal(camp = null) {
+    editingCampId = camp ? camp.id : null;
+    resetCampImgZone();
+    // Load existing image if editing
+    if (camp && camp.image_url) {
+      currentCampImgUrl = camp.image_url;
+      showCampImgPreview(camp.image_url);
+    }
+    document.getElementById('modalTitle').textContent = camp ? 'Edit Campaign' : 'New Campaign';
+    document.getElementById('campTitle').value = camp ? camp.title : '';
+    document.getElementById('campType').value = camp ? (camp.campaign_type || 'general') : 'general';
+    document.getElementById('campDesc').value = camp ? (camp.description || '') : '';
+    document.getElementById('campTarget').value = camp ? camp.target_amount : '';
+    document.getElementById('campEndDate').value = camp && camp.end_date ? camp.end_date.split('T')[0] : '';
+    document.getElementById('campModal').classList.add('show');
+  }
+
+  async function editCampaign(id) {
+    const { data } = await sb.from('campaigns').select('*').eq('id', id).single();
+    if (data) openModal(data);
+  }
+
+  function closeModal() { document.getElementById('campModal').classList.remove('show'); editingCampId = null; resetCampImgZone(); }
+
+  async function saveCampaign() {
+    const title = document.getElementById('campTitle').value.trim();
+    const type = document.getElementById('campType').value;
+    const desc = document.getElementById('campDesc').value.trim();
+    const target = Number(document.getElementById('campTarget').value);
+    const endDate = document.getElementById('campEndDate').value;
+    const btn = document.getElementById('saveCampBtn');
+
+    if (!title) { showToast('Please enter a campaign title', 'error'); return; }
+    if (!target || target < 100) { showToast('Target amount must be at least KES 100', 'error'); return; }
+
+    btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Saving...';
+
+    btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Saving...';
+
+    try {
+      if (editingCampId) {
+        // Upload image if a new one was selected
+        let imgUrl = currentCampImgUrl;
+        if (selectedCampImgFile) {
+          imgUrl = await uploadCampImage(editingCampId);
+        }
+        const payload = {
+          title, campaign_type: type, description: desc,
+          target_amount: target, status: 'active',
+          end_date: endDate || null,
+          ...(imgUrl !== undefined && { image_url: imgUrl })
+        };
+        const { error } = await sb.from('campaigns').update(payload).eq('id', editingCampId);
+        if (error) throw error;
+      // Notify all active members
+      const { data: members } = await sb.from('users').select('id').eq('status', 'active');
+      if (members) {
+        await sb.from('notifications').insert(members.map(m => ({ user_id: m.id, message: `Campaign updated: "${title}"`, type: 'campaign', status: 'unread' })));
+      }
+      showToast('Campaign updated ✅', 'success');
+      } else {
+        // Insert campaign first to get ID for image path
+        const { data: newCamp, error: insertErr } = await sb.from('campaigns').insert({
+          title, campaign_type: type, description: desc,
+          target_amount: target, status: 'active',
+          end_date: endDate || null, raised_amount: 0,
+          created_by: currentUser.id
+        }).select().single();
+        if (insertErr) throw insertErr;
+
+        // Upload image using new campaign ID
+        if (selectedCampImgFile) {
+          const imgUrl = await uploadCampImage(newCamp.id);
+          if (imgUrl) {
+            await sb.from('campaigns').update({ image_url: imgUrl }).eq('id', newCamp.id);
+          }
+        }
+
+        // Notify all active members
+        const { data: members } = await sb.from('users').select('id').eq('status', 'active');
+        if (members && newCamp) {
+          await sb.from('notifications').insert(
+            members.map(m => ({
+              user_id: m.id,
+              message: `New fundraiser: "${title}" — donate now! 🙏`,
+              type: 'campaign', status: 'unread'
+            }))
+          );
+        }
+        showToast('Campaign created ✅', 'success');
+      }
+
+      closeModal();
+      resetCampImgZone();
+      await loadActive();
+
+    } catch (err) {
+      showToast('Failed to save: ' + handleSbError(err), 'error');
+      console.error(err);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Save Campaign';
+    }
+  }
+
+  async function closeCampaign(id) {
+    if (!confirm('Close this campaign? Members can no longer donate.')) return;
+    await sb.from('campaigns').update({ status: 'closed' }).eq('id', id);
+    showToast('Campaign closed', 'warning');
+    await loadActive();
+  }
+
+  async function reopenCampaign(id) {
+    await sb.from('campaigns').update({ status: 'active' }).eq('id', id);
+    showToast('Campaign reopened ✅', 'success');
+    await loadClosed();
+  }
+
+  function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('sidebarOverlay').classList.toggle('show'); }
+  function closeSidebar() { document.getElementById('sidebar').classList.remove('open'); document.getElementById('sidebarOverlay').classList.remove('show'); }
+
+  // ── CAMPAIGN IMAGE HELPERS ────────────────────────────────
+  function campImgFileSelected(input) {
+    const file = input.files[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { showToast('Image too large. Max 5MB.', 'error'); return; }
+    selectedCampImgFile = file;
+    showCampImgPreview(URL.createObjectURL(file));
+  }
+
+  function campImgDrop(e) {
+    e.preventDefault();
+    document.getElementById('campImgZone').style.borderColor = 'var(--gray-lt)';
+    document.getElementById('campImgZone').style.background  = 'var(--bg)';
+    const file = e.dataTransfer.files[0];
+    if (!file || !file.type.startsWith('image/')) { showToast('Please drop an image file', 'error'); return; }
+    if (file.size > 5 * 1024 * 1024) { showToast('Image too large. Max 5MB.', 'error'); return; }
+    selectedCampImgFile = file;
+    showCampImgPreview(URL.createObjectURL(file));
+  }
+
+  function showCampImgPreview(url) {
+    document.getElementById('campImgZone').style.display    = 'none';
+    document.getElementById('campImgPreview').style.display = 'block';
+    document.getElementById('campImgPreviewImg').src        = url;
+  }
+
+  function removeCampImg(e) {
+    e.stopPropagation();
+    selectedCampImgFile = null;
+    currentCampImgUrl   = null;
+    document.getElementById('campImgFile').value            = '';
+    document.getElementById('campImgZone').style.display    = 'block';
+    document.getElementById('campImgPreview').style.display = 'none';
+    document.getElementById('campImgProgFill').style.width  = '0%';
+    document.getElementById('campImgProgress').style.display = 'none';
+  }
+
+  function resetCampImgZone() {
+    selectedCampImgFile = null;
+    currentCampImgUrl   = null;
+    document.getElementById('campImgFile').value             = '';
+    document.getElementById('campImgZone').style.display     = 'block';
+    document.getElementById('campImgPreview').style.display  = 'none';
+    document.getElementById('campImgPlaceholder').style.display = 'block';
+    document.getElementById('campImgProgress').style.display = 'none';
+    document.getElementById('campImgProgFill').style.width   = '0%';
+  }
+
+  async function uploadCampImage(campaignId) {
+    if (!selectedCampImgFile) return currentCampImgUrl;
+
+    const ext  = selectedCampImgFile.name.split('.').pop().toLowerCase();
+    const path = `campaign-images/${campaignId}_${Date.now()}.${ext}`;
+
+    document.getElementById('campImgProgress').style.display = 'block';
+    document.getElementById('campImgProgFill').style.width   = '30%';
+    document.getElementById('campImgProgLabel').textContent  = 'Uploading image...';
+
+    const { data, error } = await sb.storage
+      .from('campaign-images')
+      .upload(path, selectedCampImgFile, { upsert: true, cacheControl: '3600' });
+
+    if (error) throw new Error('Image upload failed: ' + error.message);
+
+    document.getElementById('campImgProgFill').style.width  = '90%';
+    const { data: urlData } = sb.storage.from('campaign-images').getPublicUrl(path);
+    document.getElementById('campImgProgFill').style.width  = '100%';
+    document.getElementById('campImgProgLabel').textContent = 'Upload complete ✅';
+
+    setTimeout(() => { document.getElementById('campImgProgress').style.display = 'none'; }, 1500);
+    return urlData.publicUrl;
+  }
+
+  init();
+</script>
+</body>
+</html>

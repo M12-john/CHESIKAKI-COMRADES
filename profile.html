@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Profile — Chesikaki Comrades</title>
+  
+  <link rel="icon" href="/favicon.ico" sizes="32x32 16x16" type="image/x-icon" />
+  <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --blue: #2563EB; --blue-dk: #1E3A8A; --green: #16A34A;
+      --orange: #F59E0B; --red: #DC2626; --bg: #F3F4F6;
+      --white: #ffffff; --gray: #6B7280; --gray-lt: #E5E7EB; --sidebar: 240px;
+    }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: #111827; }
+    .layout { display: flex; min-height: 100vh; }
+
+    .sidebar { width: var(--sidebar); background: var(--blue-dk); color: #fff; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 200; transition: transform 0.3s; }
+    .sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 10px; }
+    .sidebar-logo-icon { width: 36px; height: 36px; background: rgba(255,255,255,0.15); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .sidebar-logo-icon i { font-size: 16px; }
+    .sidebar-logo-text { font-size: 13px; font-weight: 700; line-height: 1.3; }
+    .sidebar-logo-sub { font-size: 11px; opacity: 0.6; font-weight: 400; }
+    .sidebar-nav { flex: 1; padding: 16px 12px; overflow-y: auto; }
+    .nav-section-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255,255,255,0.4); padding: 12px 8px 6px; margin-top: 8px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; text-decoration: none; color: rgba(255,255,255,0.75); font-size: 14px; font-weight: 500; transition: background 0.15s, color 0.15s; margin-bottom: 2px; cursor: pointer; border: none; background: none; width: 100%; text-align: left; }
+    .nav-item i { width: 18px; text-align: center; font-size: 15px; }
+    .nav-item:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    .nav-item.active { background: rgba(255,255,255,0.15); color: #fff; font-weight: 600; }
+    .sidebar-footer { padding: 16px 12px; border-top: 1px solid rgba(255,255,255,0.1); }
+    .sidebar-user { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; margin-bottom: 8px; }
+    .avatar-sm { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0; }
+    .sidebar-user-info { overflow: hidden; }
+    .sidebar-user-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar-user-role { font-size: 11px; color: rgba(255,255,255,0.5); text-transform: capitalize; }
+    .btn-signout { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 8px; font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.6); background: none; border: none; cursor: pointer; width: 100%; transition: background 0.15s, color 0.15s; }
+    .btn-signout:hover { background: rgba(220,38,38,0.2); color: #FCA5A5; }
+    .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 150; }
+
+    .main { margin-left: var(--sidebar); flex: 1; display: flex; flex-direction: column; }
+    .topbar { background: var(--white); border-bottom: 1px solid var(--gray-lt); padding: 0 28px; height: 64px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 100; }
+    .menu-toggle { display: none; background: none; border: none; cursor: pointer; font-size: 18px; color: var(--gray); padding: 4px; }
+    .page-title { font-size: 18px; font-weight: 700; color: #111827; }
+    .page-subtitle { font-size: 13px; color: var(--gray); margin-top: 1px; }
+    .page-content { padding: 28px; flex: 1; }
+
+    /* ── PROFILE HEADER ── */
+    .profile-header {
+      background: linear-gradient(135deg, var(--blue-dk), var(--blue));
+      border-radius: 16px; padding: 28px; color: #fff; margin-bottom: 24px;
+      display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+    }
+    .profile-avatar-lg {
+      width: 80px; height: 80px; border-radius: 50%;
+      background: rgba(255,255,255,0.2); border: 3px solid rgba(255,255,255,0.4);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px; font-weight: 800; color: #fff; flex-shrink: 0;
+    }
+    .profile-header-info h2 { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+    .profile-header-info p { font-size: 14px; opacity: 0.8; margin-bottom: 10px; }
+    .role-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3);
+      padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+      text-transform: capitalize;
+    }
+
+    /* ── STATS ROW ── */
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+    .mini-stat { background: var(--white); border-radius: 12px; padding: 18px; border: 1px solid var(--gray-lt); text-align: center; }
+    .mini-stat-value { font-size: 22px; font-weight: 800; color: #111827; }
+    .mini-stat-label { font-size: 12px; color: var(--gray); margin-top: 2px; }
+
+    /* ── GRID ── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .card { background: var(--white); border-radius: 14px; padding: 24px; border: 1px solid var(--gray-lt); box-shadow: 0 1px 4px rgba(0,0,0,0.04); margin-bottom: 20px; }
+    .card-title { font-size: 16px; font-weight: 700; color: #111827; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+    .card-title i { color: var(--blue); }
+
+    /* ── FORM ── */
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px; }
+    .input-wrap { position: relative; }
+    .input-wrap i.icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--gray); font-size: 14px; pointer-events: none; }
+    input[type="text"], input[type="tel"], input[type="email"] {
+      width: 100%; padding: 11px 13px 11px 40px;
+      border: 1.5px solid var(--gray-lt); border-radius: 10px;
+      font-size: 14px; font-family: 'Inter', sans-serif; outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+    input[readonly] { background: var(--bg); color: var(--gray); cursor: not-allowed; }
+
+    .btn-save {
+      padding: 11px 24px; background: var(--blue); color: #fff;
+      border: none; border-radius: 10px; font-size: 14px; font-weight: 700;
+      cursor: pointer; font-family: 'Inter', sans-serif; transition: background 0.2s;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-save:hover { background: var(--blue-dk); }
+    .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+    .spinner { width: 15px; height: 15px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Password section */
+    .pw-section { border-top: 1px solid var(--gray-lt); padding-top: 20px; margin-top: 4px; }
+    .pw-section-label { font-size: 14px; font-weight: 700; color: #111827; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+    .pw-section-label i { color: var(--gray); }
+    input[type="password"] { width: 100%; padding: 11px 40px 11px 40px; border: 1.5px solid var(--gray-lt); border-radius: 10px; font-size: 14px; font-family: 'Inter', sans-serif; outline: none; transition: border-color 0.2s; }
+    input[type="password"]:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+    .toggle-pw { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--gray); font-size: 14px; }
+    .toggle-pw:hover { color: var(--blue); }
+
+    /* Member info card */
+    .info-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--gray-lt); }
+    .info-row:last-child { border-bottom: none; }
+    .info-label { font-size: 13px; color: var(--gray); font-weight: 500; }
+    .info-value { font-size: 14px; font-weight: 600; color: #111827; }
+    .status-active { color: var(--green); }
+    .status-pending { color: var(--orange); }
+
+    #cc-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: 500; box-shadow: 0 4px 16px rgba(0,0,0,0.2); z-index: 9999; max-width: 90vw; text-align: center; display: none; }
+
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); } .sidebar.open { transform: translateX(0); }
+      .sidebar-overlay.show { display: block; } .main { margin-left: 0; }
+      .menu-toggle { display: block; } .page-content { padding: 20px 16px; }
+      .stats-row { grid-template-columns: 1fr 1fr; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) { .stats-row { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon"><i class="fa-solid fa-people-group"></i></div>
+      <div><div class="sidebar-logo-text">Chesikaki Comrades</div><div class="sidebar-logo-sub">Community Platform</div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="dashboard.html" class="nav-item"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+      <a href="contributions.html" class="nav-item"><i class="fa-solid fa-wallet"></i> Contributions</a>
+      <a href="fundraising.html" class="nav-item"><i class="fa-solid fa-hand-holding-heart"></i> Fundraising</a>
+      <a href="elections.html" class="nav-item"><i class="fa-solid fa-ballot-check"></i> Elections</a>
+      <div class="nav-section-label">Account</div>
+      <a href="notifications.html" class="nav-item"><i class="fa-solid fa-bell"></i> Notifications</a>
+      <a href="profile.html" class="nav-item active"><i class="fa-solid fa-user"></i> My Profile</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar-sm" id="sidebarAvatar">?</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="sidebarName">Loading...</div>
+          <div class="sidebar-user-role" id="sidebarRole">member</div>
+        </div>
+      </div>
+      <button class="btn-signout" onclick="signOut()"><i class="fa-solid fa-right-from-bracket"></i> Sign Out</button>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-toggle" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+      <div>
+        <div class="page-title">My Profile</div>
+        <div class="page-subtitle">Manage your account details</div>
+      </div>
+    </header>
+
+    <div class="page-content">
+
+      <!-- PROFILE HEADER -->
+      <div class="profile-header">
+        <div class="profile-avatar-lg" id="profileAvatar">?</div>
+        <div class="profile-header-info">
+          <h2 id="profileName">Loading...</h2>
+          <p id="profileEmail">—</p>
+          <span class="role-badge" id="profileRole"><i class="fa-solid fa-shield-halved"></i> member</span>
+        </div>
+      </div>
+
+      <!-- MINI STATS -->
+      <div class="stats-row">
+        <div class="mini-stat">
+          <div class="mini-stat-value" id="statContrib">—</div>
+          <div class="mini-stat-label">Total Contributed</div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-stat-value" id="statPayments">—</div>
+          <div class="mini-stat-label">Payments Made</div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-stat-value" id="statMember">—</div>
+          <div class="mini-stat-label">Member Since</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+
+        <!-- EDIT PROFILE -->
+        <div>
+          <div class="card">
+            <div class="card-title"><i class="fa-solid fa-user-pen"></i> Personal Information</div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>First Name</label>
+                <div class="input-wrap">
+                  <i class="fa-solid fa-user icon"></i>
+                  <input type="text" id="firstName" placeholder="First name" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Last Name</label>
+                <div class="input-wrap">
+                  <i class="fa-solid fa-user icon"></i>
+                  <input type="text" id="lastName" placeholder="Last name" />
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Email Address</label>
+              <div class="input-wrap">
+                <i class="fa-solid fa-envelope icon"></i>
+                <input type="email" id="email" readonly />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>M-Pesa Phone Number</label>
+              <div class="input-wrap">
+                <i class="fa-solid fa-phone icon"></i>
+                <input type="tel" id="phone" placeholder="0712345678" maxlength="12" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>National ID Number</label>
+              <div class="input-wrap">
+                <i class="fa-solid fa-id-card icon"></i>
+                <input type="text" id="idNumber" readonly />
+              </div>
+            </div>
+
+            <button class="btn-save" id="saveProfileBtn" onclick="saveProfile()">
+              <i class="fa-solid fa-floppy-disk"></i> Save Changes
+            </button>
+          </div>
+
+          <!-- CHANGE PASSWORD -->
+          <div class="card">
+            <div class="card-title"><i class="fa-solid fa-lock"></i> Change Password</div>
+
+            <div class="form-group">
+              <label>New Password</label>
+              <div class="input-wrap">
+                <i class="fa-solid fa-lock icon"></i>
+                <input type="password" id="newPassword" placeholder="Enter new password" />
+                <button class="toggle-pw" onclick="togglePw('newPassword', this)" type="button">
+                  <i class="fa-regular fa-eye"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Confirm New Password</label>
+              <div class="input-wrap">
+                <i class="fa-solid fa-lock icon"></i>
+                <input type="password" id="confirmPassword" placeholder="Repeat new password" />
+                <button class="toggle-pw" onclick="togglePw('confirmPassword', this)" type="button">
+                  <i class="fa-regular fa-eye"></i>
+                </button>
+              </div>
+            </div>
+
+            <button class="btn-save" id="savePwBtn" onclick="changePassword()" style="background:var(--blue-dk);">
+              <i class="fa-solid fa-key"></i> Update Password
+            </button>
+          </div>
+        </div>
+
+        <!-- ACCOUNT INFO -->
+        <div>
+          <div class="card">
+            <div class="card-title"><i class="fa-solid fa-circle-info"></i> Account Details</div>
+            <div class="info-row">
+              <span class="info-label">Member ID</span>
+              <span class="info-value" id="infoMemberId">—</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Account Status</span>
+              <span class="info-value" id="infoStatus">—</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Role</span>
+              <span class="info-value" id="infoRole">—</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Joined</span>
+              <span class="info-value" id="infoJoined">—</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Last Login</span>
+              <span class="info-value" id="infoLastLogin">—</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Phone (M-Pesa)</span>
+              <span class="info-value" id="infoPhone">—</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><i class="fa-solid fa-chart-simple"></i> Contribution Summary</div>
+            <div class="info-row">
+              <span class="info-label">Total Paid</span>
+              <span class="info-value" id="infoTotal">—</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Confirmed Payments</span>
+              <span class="info-value" id="infoConfirmed">—</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Last Payment</span>
+              <span class="info-value" id="infoLastPay">—</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Donations Made</span>
+              <span class="info-value" id="infoDonations">—</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Elections Voted In</span>
+              <span class="info-value" id="infoVotes">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div id="cc-toast"></div>
+<script src="supabase.js"></script>
+<script>
+  let currentUser = null;
+
+  async function init() {
+    const session = await requireAuth();
+    if (!session) return;
+    currentUser = await getUser();
+    if (!currentUser) { signOut(); return; }
+
+    populateSidebar();
+    populateProfile();
+    await loadStats(session);
+  }
+
+  function populateSidebar() {
+    const name = currentUser.full_name;
+    const initials = name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+    document.getElementById('sidebarName').textContent = name;
+    document.getElementById('sidebarRole').textContent = currentUser.role;
+    document.getElementById('sidebarAvatar').textContent = initials;
+  }
+
+  function populateProfile() {
+    const u = currentUser;
+    const nameParts = u.full_name.split(' ');
+    const initials = nameParts.map(n => n[0]).join('').slice(0, 2).toUpperCase();
+
+    document.getElementById('profileAvatar').textContent = initials;
+    document.getElementById('profileName').textContent = u.full_name;
+    document.getElementById('profileEmail').textContent = u.email || '—';
+    document.getElementById('profileRole').innerHTML = `<i class="fa-solid fa-shield-halved"></i> ${u.role}`;
+
+    // Form fields
+    document.getElementById('firstName').value = nameParts[0] || '';
+    document.getElementById('lastName').value = nameParts.slice(1).join(' ') || '';
+    document.getElementById('email').value = u.email || '';
+    document.getElementById('phone').value = u.phone ? u.phone.replace('254', '0') : '';
+    document.getElementById('idNumber').value = u.id_number || '';
+
+    // Account info
+    document.getElementById('infoMemberId').textContent = u.id.slice(0, 8).toUpperCase();
+    const statusEl = document.getElementById('infoStatus');
+    statusEl.textContent = u.status || 'active';
+    statusEl.className = `info-value status-${u.status === 'active' ? 'active' : 'pending'}`;
+    document.getElementById('infoRole').textContent = u.role;
+    document.getElementById('infoJoined').textContent = formatDate(u.created_at);
+    document.getElementById('infoLastLogin').textContent = 'Just now';
+    document.getElementById('infoPhone').textContent = u.phone ? `+${u.phone}` : '—';
+  }
+
+  async function loadStats(session) {
+    const uid = currentUser.id;
+
+    const [{ data: contribs }, { count: donationCount }, { count: voteCount }] = await Promise.all([
+      sb.from('contributions').select('amount, status, created_at').eq('user_id', uid).eq('status', 'confirmed').order('created_at', { ascending: false }),
+      sb.from('contributions').select('id', { count: 'exact', head: true }).eq('user_id', uid).not('campaign_id', 'is', null).eq('status', 'confirmed'),
+      sb.from('votes').select('id', { count: 'exact', head: true }).eq('user_id', uid)
+    ]);
+
+    const confirmed = contribs || [];
+    const total = confirmed.reduce((s, c) => s + Number(c.amount), 0);
+
+    document.getElementById('statContrib').textContent = formatKES(total);
+    document.getElementById('statPayments').textContent = confirmed.length;
+    document.getElementById('statMember').textContent = formatDate(currentUser.created_at);
+
+    document.getElementById('infoTotal').textContent = formatKES(total);
+    document.getElementById('infoConfirmed').textContent = confirmed.length;
+    document.getElementById('infoLastPay').textContent = confirmed.length > 0 ? formatDate(confirmed[0].created_at) : '—';
+    document.getElementById('infoDonations').textContent = donationCount || 0;
+    document.getElementById('infoVotes').textContent = voteCount || 0;
+  }
+
+  async function saveProfile() {
+    const firstName = document.getElementById('firstName').value.trim();
+    const lastName  = document.getElementById('lastName').value.trim();
+    const phone     = document.getElementById('phone').value.trim();
+    const btn       = document.getElementById('saveProfileBtn');
+
+    if (!firstName || !lastName) { showToast('Please enter your full name.', 'error'); return; }
+    if (phone && !/^(07|01)\d{8}$/.test(phone)) { showToast('Enter a valid Kenyan phone number (07XX or 01XX).', 'error'); return; }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Saving...';
+
+    try {
+      const fullName     = `${firstName} ${lastName}`;
+      const formattedPhone = phone ? phone.replace(/^0/, '254') : currentUser.phone;
+
+      const { error } = await sb.from('users').update({
+        full_name: fullName,
+        phone: formattedPhone
+      }).eq('id', currentUser.id);
+
+      if (error) throw error;
+
+      currentUser.full_name = fullName;
+      currentUser.phone = formattedPhone;
+      populateSidebar();
+      populateProfile();
+      showToast('Profile updated successfully ✅', 'success');
+
+    } catch (err) {
+      showToast('Failed to update profile. Try again.', 'error');
+      console.error(err);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Save Changes';
+    }
+  }
+
+  async function changePassword() {
+    const newPw   = document.getElementById('newPassword').value;
+    const confirm = document.getElementById('confirmPassword').value;
+    const btn     = document.getElementById('savePwBtn');
+
+    if (!newPw || newPw.length < 8) { showToast('Password must be at least 8 characters.', 'error'); return; }
+    if (newPw !== confirm)           { showToast('Passwords do not match.', 'error'); return; }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Updating...';
+
+    try {
+      const { error } = await sb.auth.updateUser({ password: newPw });
+      if (error) throw error;
+
+      document.getElementById('newPassword').value = '';
+      document.getElementById('confirmPassword').value = '';
+      showToast('Password updated successfully 🔒', 'success');
+
+    } catch (err) {
+      showToast('Failed to update password. Try again.', 'error');
+      console.error(err);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-key"></i> Update Password';
+    }
+  }
+
+  function togglePw(id, btn) {
+    const input = document.getElementById(id);
+    const icon  = btn.querySelector('i');
+    if (input.type === 'password') { input.type = 'text'; icon.classList.replace('fa-eye', 'fa-eye-slash'); }
+    else { input.type = 'password'; icon.classList.replace('fa-eye-slash', 'fa-eye'); }
+  }
+
+  function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('sidebarOverlay').classList.toggle('show'); }
+  function closeSidebar()   { document.getElementById('sidebar').classList.remove('open'); document.getElementById('sidebarOverlay').classList.remove('show'); }
+
+  init();
+</script>
+</body>
+</html>

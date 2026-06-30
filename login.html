@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — Chesikaki Comrades</title>
+  
+  <link rel="icon" href="/favicon.ico" sizes="32x32 16x16" type="image/x-icon" />
+  <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <!-- Supabase CDN — loaded ONCE here, before supabase.js -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --blue:    #2563EB;
+      --blue-dk: #1E3A8A;
+      --green:   #16A34A;
+      --red:     #DC2626;
+      --bg:      #F3F4F6;
+      --gray:    #6B7280;
+      --gray-lt: #E5E7EB;
+      --white:   #ffffff;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── NAV ── */
+    nav {
+      background: var(--white);
+      border-bottom: 1px solid var(--gray-lt);
+      padding: 0 24px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .nav-logo-icon { width: 34px; height: 34px; background: var(--blue-dk); border-radius: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .nav-logo-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .nav-logo-icon i { color: #fff; font-size: 14px; }
+    .nav-logo-text { font-weight: 700; font-size: 15px; color: var(--blue-dk); }
+    .nav-link { font-size: 14px; color: var(--blue); text-decoration: none; font-weight: 500; }
+    .nav-link:hover { text-decoration: underline; }
+
+    /* ── MAIN ── */
+    main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 16px;
+    }
+    .auth-card {
+      background: var(--white);
+      border-radius: 20px;
+      padding: 40px 36px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+      width: 100%;
+      max-width: 440px;
+      border: 1px solid var(--gray-lt);
+    }
+    .auth-icon {
+      width: 56px; height: 56px;
+      background: #EFF6FF;
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 20px;
+    }
+    .auth-icon i { font-size: 22px; color: var(--blue); }
+    .auth-card h1 { font-size: 24px; font-weight: 800; color: #111827; margin-bottom: 6px; }
+    .auth-card > p { font-size: 14px; color: var(--gray); margin-bottom: 28px; }
+
+    /* ── FORM ── */
+    .form-group { margin-bottom: 18px; }
+    label { display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px; }
+    .input-wrap { position: relative; }
+    .input-wrap .field-icon {
+      position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+      color: var(--gray); font-size: 15px; pointer-events: none;
+    }
+    input[type="email"],
+    input[type="password"] {
+      width: 100%;
+      padding: 11px 44px 11px 40px;
+      border: 1.5px solid var(--gray-lt);
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: 'Inter', sans-serif;
+      outline: none;
+      background: var(--white);
+      color: #111827;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+    input.input-error { border-color: var(--red) !important; box-shadow: 0 0 0 3px rgba(220,38,38,0.1) !important; }
+
+    .toggle-pw {
+      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; cursor: pointer;
+      color: var(--gray); font-size: 14px; padding: 4px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .toggle-pw:hover { color: var(--blue); }
+
+    /* ── ALERT BOXES ── */
+    .alert {
+      display: none;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 18px;
+    }
+    .alert.show { display: flex; }
+    .alert-error   { background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; }
+    .alert-warning { background: #FFFBEB; border: 1px solid #FDE68A; color: #92400E; }
+    .alert-success { background: #F0FDF4; border: 1px solid #BBF7D0; color: #166534; }
+    .alert i { flex-shrink: 0; margin-top: 1px; font-size: 14px; }
+    .alert-text { flex: 1; }
+
+    /* ── BUTTON ── */
+    .btn-primary {
+      width: 100%; padding: 13px;
+      background: var(--blue); color: #fff;
+      border: none; border-radius: 10px;
+      font-size: 15px; font-weight: 700;
+      cursor: pointer; font-family: 'Inter', sans-serif;
+      transition: background 0.2s, transform 0.1s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--blue-dk); }
+    .btn-primary:active:not(:disabled) { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block; flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── FOOTER TEXT ── */
+    .auth-footer { text-align: center; font-size: 14px; color: var(--gray); margin-top: 20px; }
+    .auth-footer a { color: var(--blue); font-weight: 600; text-decoration: none; }
+    .auth-footer a:hover { text-decoration: underline; }
+    .forgot-link { float: right; font-size: 12px; color: var(--gray); text-decoration: none; font-weight: 500; }
+    .forgot-link:hover { color: var(--blue); }
+
+    @media (max-width: 480px) {
+      .auth-card { padding: 28px 20px; border-radius: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <a href="index.html" class="nav-logo">
+      <div class="nav-logo-icon">
+        <img src="./logo/logo.jpeg" alt="Chesikaki Comrades logo" />
+      </div>
+      <span class="nav-logo-text">Chesikaki Comrades</span>
+    </a>
+    <a href="register.html" class="nav-link">New member? Register →</a>
+  </nav>
+
+  <main>
+    <div class="auth-card">
+      <div class="auth-icon"><i class="fa-solid fa-right-to-bracket"></i></div>
+      <h1>Welcome back</h1>
+      <p>Sign in to your Chesikaki Comrades account</p>
+
+      <!-- Error alert -->
+      <div class="alert alert-error" id="alertError" role="alert">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <span class="alert-text" id="alertErrorText">Invalid email or password.</span>
+      </div>
+
+      <!-- Warning alert (suspended / pending) -->
+      <div class="alert alert-warning" id="alertWarn" role="alert">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span class="alert-text" id="alertWarnText"></span>
+      </div>
+
+      <!-- Email field -->
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <div class="input-wrap">
+          <i class="fa-solid fa-envelope field-icon"></i>
+          <input type="email" id="email" placeholder="you@example.com"
+                 autocomplete="email" inputmode="email" />
+        </div>
+      </div>
+
+      <!-- Password field -->
+      <div class="form-group">
+        <label for="password">
+          Password
+          <a href="forgot-password.html" class="forgot-link">Forgot password?</a>
+        </label>
+        <div class="input-wrap">
+          <i class="fa-solid fa-lock field-icon"></i>
+          <input type="password" id="password" placeholder="Enter your password"
+                 autocomplete="current-password" />
+          <button class="toggle-pw" onclick="togglePw()" type="button" tabindex="-1"
+                  aria-label="Toggle password visibility">
+            <i class="fa-regular fa-eye" id="pwEyeIcon"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Submit -->
+      <button class="btn-primary" id="loginBtn" onclick="handleLogin()">
+        <i class="fa-solid fa-right-to-bracket"></i>
+        <span id="loginBtnText">Sign In</span>
+      </button>
+
+      <div class="auth-footer" style="margin-top:24px;">
+        Don't have an account? <a href="register.html">Register here</a>
+      </div>
+    </div>
+  </main>
+
+  <!-- supabase.js loaded AFTER CDN (which is in <head>) -->
+  <script src="supabase.js"></script>
+  <script>
+    async function loadGroupBranding() {
+      try {
+        const { data } = await sb
+          .from('settings')
+          .select('group_name')
+          .order('updated_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (data?.group_name) {
+          document.title = `Login — ${data.group_name}`;
+          const brand = document.querySelector('.nav-logo-text');
+          if (brand) brand.textContent = data.group_name;
+          const altText = document.querySelector('.nav-logo-icon img');
+          if (altText) altText.alt = `${data.group_name} logo`;
+          const hero = document.querySelector('.auth-card h1');
+          if (hero) {
+            hero.textContent = `Welcome back to ${data.group_name}`;
+          }
+          const subtitle = document.querySelector('.auth-card > p');
+          if (subtitle) {
+            subtitle.textContent = `Sign in to your ${data.group_name} account`;
+          }
+        }
+      } catch (err) {
+        console.warn('[Branding] Unable to load group name:', err);
+      }
+    }
+
+    // ── REDIRECT IF ALREADY LOGGED IN ────────────────────────
+    (async () => {
+      try {
+        await loadGroupBranding();
+        const session = await getSession();
+        if (!session) return;
+        const user = await getUser();
+        if (!user) return;
+        // Block suspended/pending users from being auto-redirected
+        if (user.status === 'suspended') {
+          showAlert('error', 'Your account has been suspended. Contact your administrator.');
+          await sb.auth.signOut();
+          return;
+        }
+        if (user.status === 'pending') {
+          showAlert('warn', 'Your account is pending admin approval. Please wait.');
+          await sb.auth.signOut();
+          return;
+        }
+        redirectByRole(user.role);
+      } catch (e) {
+        // Silent — just stay on login page
+      }
+    })();
+
+    // ── HELPERS ──────────────────────────────────────────────
+    function redirectByRole(role) {
+      window.location.href = ['admin', 'treasurer'].includes(role)
+        ? 'admin-dashboard.html'
+        : 'dashboard.html';
+    }
+
+    function showAlert(type, msg) {
+      // Hide all first
+      document.getElementById('alertError').classList.remove('show');
+      document.getElementById('alertWarn').classList.remove('show');
+      if (type === 'error') {
+        document.getElementById('alertErrorText').textContent = msg;
+        document.getElementById('alertError').classList.add('show');
+      } else if (type === 'warn') {
+        document.getElementById('alertWarnText').textContent = msg;
+        document.getElementById('alertWarn').classList.add('show');
+      }
+    }
+
+    function clearAlerts() {
+      document.getElementById('alertError').classList.remove('show');
+      document.getElementById('alertWarn').classList.remove('show');
+    }
+
+    function setInputError(id, hasError) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('input-error', hasError);
+    }
+
+    function togglePw() {
+      const input = document.getElementById('password');
+      const icon  = document.getElementById('pwEyeIcon');
+      const isHidden = input.type === 'password';
+      input.type = isHidden ? 'text' : 'password';
+      icon.className = isHidden ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
+    }
+
+    function setBtnLoading(loading) {
+      const btn  = document.getElementById('loginBtn');
+      const text = document.getElementById('loginBtnText');
+      btn.disabled = loading;
+      if (loading) {
+        text.textContent = 'Signing in...';
+        // Add spinner before text
+        if (!document.getElementById('loginSpinner')) {
+          const sp = document.createElement('span');
+          sp.id = 'loginSpinner';
+          sp.className = 'spinner';
+          btn.insertBefore(sp, text);
+        }
+        // Hide the icon
+        const icon = btn.querySelector('i:not(.spinner)');
+        if (icon) icon.style.display = 'none';
+      } else {
+        const sp = document.getElementById('loginSpinner');
+        if (sp) sp.remove();
+        const icon = btn.querySelector('i');
+        if (icon) icon.style.display = '';
+        text.textContent = 'Sign In';
+      }
+    }
+
+    // ── MAIN LOGIN HANDLER ────────────────────────────────────
+    async function handleLogin() {
+      clearAlerts();
+      const email    = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      // Client-side validation
+      let hasErr = false;
+      if (!email) { setInputError('email', true); hasErr = true; }
+      else setInputError('email', false);
+      if (!password) { setInputError('password', true); hasErr = true; }
+      else setInputError('password', false);
+      if (hasErr) { showAlert('error', 'Please enter your email and password.'); return; }
+
+      if (!/\S+@\S+\.\S+/.test(email)) {
+        showAlert('error', 'Please enter a valid email address.');
+        setInputError('email', true);
+        return;
+      }
+
+      setBtnLoading(true);
+
+      try {
+        // ── Step 1: Supabase auth sign-in ─────────────────────
+        const { data: authData, error: authError } = await sb.auth.signInWithPassword({
+          email,
+          password
+        });
+
+        if (authError) {
+          // Map Supabase error codes to friendly messages
+          const msg = authError.message?.toLowerCase() || '';
+          if (msg.includes('invalid') || msg.includes('credentials') || msg.includes('password')) {
+            showAlert('error', 'Incorrect email or password. Please try again.');
+          } else if (msg.includes('email not confirmed')) {
+            showAlert('warn', 'Please verify your email address before logging in.');
+          } else if (msg.includes('too many')) {
+            showAlert('warn', 'Too many login attempts. Please wait a few minutes.');
+          } else {
+            showAlert('error', 'Login failed: ' + authError.message);
+          }
+          setInputError('password', true);
+          return;
+        }
+
+        if (!authData?.user) {
+          showAlert('error', 'Login failed. Please try again.');
+          return;
+        }
+
+        // ── Step 2: Load user profile from public.users ────────
+        const { data: profile, error: profileErr } = await sb
+          .from('users')
+          .select('id, full_name, role, status')
+          .eq('id', authData.user.id)
+          .single();
+
+        if (profileErr || !profile) {
+          // Auth succeeded but no profile row — orphaned auth user
+          showAlert('error', 'Account setup incomplete. Please contact your administrator.');
+          await sb.auth.signOut();
+          return;
+        }
+
+        // ── Step 3: Status check ───────────────────────────────
+        if (profile.status === 'suspended') {
+          showAlert('error', 'Your account has been suspended. Please contact your administrator.');
+          await sb.auth.signOut();
+          return;
+        }
+
+        if (profile.status === 'pending') {
+          showAlert('warn', 'Your account is awaiting admin approval. You will be notified once approved.');
+          await sb.auth.signOut();
+          return;
+        }
+
+        // ── Step 4: Success — redirect ─────────────────────────
+        const firstName = profile.full_name?.split(' ')[0] || 'there';
+        showToast(`Welcome back, ${firstName}! 👋`, 'success');
+
+        // Small delay so toast is visible before redirect
+        setTimeout(() => redirectByRole(profile.role), 700);
+
+      } catch (err) {
+        console.error('[Login] Unexpected error:', err);
+        showAlert('error', 'An unexpected error occurred. Please check your connection and try again.');
+      } finally {
+        // Only re-enable button if we're NOT redirecting
+        // (avoids flash on successful login)
+        const isRedirecting = !document.getElementById('alertError').classList.contains('show')
+                           && !document.getElementById('alertWarn').classList.contains('show');
+        if (!isRedirecting) setBtnLoading(false);
+      }
+    }
+
+    // ── ENTER KEY ─────────────────────────────────────────────
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !document.getElementById('loginBtn').disabled) {
+        handleLogin();
+      }
+    });
+
+    // ── CLEAR ERROR ON INPUT ──────────────────────────────────
+    ['email', 'password'].forEach(id => {
+      document.getElementById(id)?.addEventListener('input', () => {
+        setInputError(id, false);
+        clearAlerts();
+      });
+    });
+  </script>
+</body>
+</html>

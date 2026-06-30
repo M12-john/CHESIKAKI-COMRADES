@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fundraising — Chesikaki Comrades</title>
+  
+  <link rel="icon" href="/favicon.ico" sizes="32x32 16x16" type="image/x-icon" />
+  <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --blue: #2563EB; --blue-dk: #1E3A8A; --green: #16A34A;
+      --orange: #F59E0B; --red: #DC2626; --bg: #F3F4F6;
+      --white: #ffffff; --gray: #6B7280; --gray-lt: #E5E7EB; --sidebar: 240px;
+    }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: #111827; }
+    .layout { display: flex; min-height: 100vh; }
+
+    /* ── SIDEBAR ── */
+    .sidebar { width: var(--sidebar); background: var(--blue-dk); color: #fff; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 200; transition: transform 0.3s; }
+    .sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 10px; }
+    .sidebar-logo-icon { width: 36px; height: 36px; background: rgba(255,255,255,0.15); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .sidebar-logo-icon i { font-size: 16px; }
+    .sidebar-logo-text { font-size: 13px; font-weight: 700; line-height: 1.3; }
+    .sidebar-logo-sub { font-size: 11px; opacity: 0.6; font-weight: 400; }
+    .sidebar-nav { flex: 1; padding: 16px 12px; overflow-y: auto; }
+    .nav-section-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255,255,255,0.4); padding: 12px 8px 6px; margin-top: 8px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; text-decoration: none; color: rgba(255,255,255,0.75); font-size: 14px; font-weight: 500; transition: background 0.15s, color 0.15s; margin-bottom: 2px; cursor: pointer; border: none; background: none; width: 100%; text-align: left; }
+    .nav-item i { width: 18px; text-align: center; font-size: 15px; }
+    .nav-item:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    .nav-item.active { background: rgba(255,255,255,0.15); color: #fff; font-weight: 600; }
+    .sidebar-footer { padding: 16px 12px; border-top: 1px solid rgba(255,255,255,0.1); }
+    .sidebar-user { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; margin-bottom: 8px; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0; }
+    .sidebar-user-info { overflow: hidden; }
+    .sidebar-user-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar-user-role { font-size: 11px; color: rgba(255,255,255,0.5); text-transform: capitalize; }
+    .btn-signout { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 8px; font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.6); background: none; border: none; cursor: pointer; width: 100%; transition: background 0.15s, color 0.15s; }
+    .btn-signout:hover { background: rgba(220,38,38,0.2); color: #FCA5A5; }
+    .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 150; }
+
+    /* ── MAIN ── */
+    .main { margin-left: var(--sidebar); flex: 1; display: flex; flex-direction: column; }
+    .topbar { background: var(--white); border-bottom: 1px solid var(--gray-lt); padding: 0 28px; height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .menu-toggle { display: none; background: none; border: none; cursor: pointer; font-size: 18px; color: var(--gray); padding: 4px; }
+    .page-title { font-size: 18px; font-weight: 700; color: #111827; }
+    .page-subtitle { font-size: 13px; color: var(--gray); margin-top: 1px; }
+    .page-content { padding: 28px; flex: 1; }
+
+    /* ── TABS ── */
+    .tabs { display: flex; gap: 4px; background: var(--white); border: 1px solid var(--gray-lt); border-radius: 10px; padding: 4px; width: fit-content; margin-bottom: 24px; }
+    .tab-btn { padding: 8px 20px; border-radius: 7px; font-size: 14px; font-weight: 600; border: none; cursor: pointer; background: none; color: var(--gray); transition: all 0.15s; font-family: 'Inter', sans-serif; }
+    .tab-btn.active { background: var(--blue); color: #fff; }
+    .tab-btn:hover:not(.active) { background: var(--bg); color: #111827; }
+
+    /* ── CAMPAIGN CARDS GRID ── */
+    .campaigns-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+    .campaign-card {
+      background: var(--white); border-radius: 16px; border: 1px solid var(--gray-lt);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04); overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .campaign-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.09); }
+    .campaign-card-header { padding: 20px 20px 0; }
+    .campaign-type-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+      padding: 4px 10px; border-radius: 20px; margin-bottom: 12px;
+    }
+    .type-funeral { background: #F5F3FF; color: #7C3AED; }
+    .type-medical { background: #FEF2F2; color: var(--red); }
+    .type-education { background: #EFF6FF; color: var(--blue); }
+    .type-general { background: #F0FDF4; color: var(--green); }
+    .campaign-card-title { font-size: 16px; font-weight: 700; color: #111827; margin-bottom: 6px; }
+    .campaign-card-desc { font-size: 13px; color: var(--gray); line-height: 1.6; margin-bottom: 16px; }
+    .campaign-card-body { padding: 0 20px 20px; }
+    .progress-bar { height: 8px; background: var(--gray-lt); border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
+    .progress-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+    .progress-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--gray); margin-bottom: 16px; }
+    .progress-meta strong { color: #111827; }
+    .campaign-footer { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-top: 1px solid var(--gray-lt); }
+    .campaign-days { font-size: 12px; color: var(--gray); display: flex; align-items: center; gap: 5px; }
+    .btn-donate {
+      padding: 8px 18px; background: var(--green); color: #fff;
+      border: none; border-radius: 8px; font-size: 13px; font-weight: 700;
+      cursor: pointer; font-family: 'Inter', sans-serif; transition: background 0.15s;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .btn-donate:hover { background: #15803D; }
+    .btn-donate:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ── DONATE MODAL ── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      z-index: 500; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal {
+      background: var(--white); border-radius: 20px; padding: 28px;
+      width: 100%; max-width: 440px; box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+      animation: modalIn 0.25s ease;
+    }
+    @keyframes modalIn { from { opacity:0; transform:scale(0.95) translateY(10px); } to { opacity:1; transform:scale(1) translateY(0); } }
+    .modal-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; }
+    .modal-title { font-size: 18px; font-weight: 700; color: #111827; }
+    .modal-subtitle { font-size: 13px; color: var(--gray); margin-top: 2px; }
+    .modal-close { background: none; border: none; cursor: pointer; color: var(--gray); font-size: 18px; padding: 4px; transition: color 0.15s; }
+    .modal-close:hover { color: #111827; }
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px; }
+    .input-wrap { position: relative; }
+    .input-wrap i.icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--gray); font-size: 14px; pointer-events: none; }
+    input[type="number"], input[type="tel"] { width: 100%; padding: 11px 13px 11px 40px; border: 1.5px solid var(--gray-lt); border-radius: 10px; font-size: 14px; font-family: 'Inter', sans-serif; outline: none; transition: border-color 0.2s; }
+    input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+    .amount-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .preset-btn { padding: 9px; border: 1.5px solid var(--gray-lt); border-radius: 8px; background: var(--white); font-size: 13px; font-weight: 600; color: #374151; cursor: pointer; transition: all 0.15s; text-align: center; }
+    .preset-btn:hover { border-color: var(--green); color: var(--green); background: #F0FDF4; }
+    .preset-btn.selected { border-color: var(--green); background: #F0FDF4; color: var(--green); }
+    .btn-primary { width: 100%; padding: 13px; background: var(--green); color: #fff; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: 'Inter', sans-serif; transition: background 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-primary:hover { background: #15803D; }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .stk-waiting { display: none; text-align: center; padding: 20px; }
+    .stk-waiting.show { display: block; }
+    .stk-waiting h4 { font-size: 15px; font-weight: 700; color: #15803D; margin-bottom: 8px; }
+    .stk-waiting p { font-size: 13px; color: var(--gray); line-height: 1.6; }
+
+    /* ── MY DONATIONS TABLE ── */
+    .card { background: var(--white); border-radius: 14px; padding: 24px; border: 1px solid var(--gray-lt); box-shadow: 0 1px 4px rgba(0,0,0,0.04); }
+    .card-title { font-size: 16px; font-weight: 700; color: #111827; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    thead th { text-align: left; padding: 10px 14px; font-size: 12px; font-weight: 600; color: var(--gray); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--gray-lt); }
+    tbody td { padding: 12px 14px; border-bottom: 1px solid var(--gray-lt); color: #374151; }
+    tbody tr:last-child td { border-bottom: none; }
+    .badge-status { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .badge-confirmed { background: #F0FDF4; color: var(--green); }
+    .badge-pending { background: #FFFBEB; color: #D97706; }
+
+    .empty-state { text-align: center; padding: 48px 16px; color: var(--gray); }
+    .empty-state i { font-size: 40px; margin-bottom: 14px; opacity: 0.35; display: block; }
+    .empty-state h3 { font-size: 16px; font-weight: 600; margin-bottom: 6px; color: #374151; }
+    .empty-state p { font-size: 13px; }
+
+    #cc-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 8px; font-size: 14px; font-weight: 500; box-shadow: 0 4px 16px rgba(0,0,0,0.2); z-index: 9999; max-width: 90vw; text-align: center; display: none; }
+
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); } .sidebar.open { transform: translateX(0); }
+      .sidebar-overlay.show { display: block; } .main { margin-left: 0; }
+      .menu-toggle { display: block; } .page-content { padding: 20px 16px; }
+      .campaigns-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon"><i class="fa-solid fa-people-group"></i></div>
+      <div><div class="sidebar-logo-text">Chesikaki Comrades</div><div class="sidebar-logo-sub">Community Platform</div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="dashboard.html" class="nav-item"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+      <a href="contributions.html" class="nav-item"><i class="fa-solid fa-wallet"></i> Contributions</a>
+      <a href="fundraising.html" class="nav-item active"><i class="fa-solid fa-hand-holding-heart"></i> Fundraising</a>
+      <a href="elections.html" class="nav-item"><i class="fa-solid fa-ballot-check"></i> Elections</a>
+      <div class="nav-section-label">Community</div>
+      <a href="documents.html" class="nav-item"><i class="fa-solid fa-folder-open"></i> Documents</a>
+      <a href="gallery.html" class="nav-item"><i class="fa-solid fa-images"></i> Gallery</a>
+      <div class="nav-section-label">Account</div>
+      <a href="notifications.html" class="nav-item"><i class="fa-solid fa-bell"></i> Notifications</a>
+      <a href="profile.html" class="nav-item"><i class="fa-solid fa-user"></i> My Profile</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar" id="sidebarAvatar">?</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="sidebarName">Loading...</div>
+          <div class="sidebar-user-role" id="sidebarRole">member</div>
+        </div>
+      </div>
+      <button class="btn-signout" onclick="signOut()"><i class="fa-solid fa-right-from-bracket"></i> Sign Out</button>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+        <div>
+          <div class="page-title">Fundraising</div>
+          <div class="page-subtitle">Support your community members in need</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-content">
+
+      <!-- TABS -->
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('active', this)">
+          <i class="fa-solid fa-fire" style="margin-right:5px;"></i>Active Campaigns
+        </button>
+        <button class="tab-btn" onclick="switchTab('closed', this)">
+          <i class="fa-solid fa-circle-check" style="margin-right:5px;"></i>Closed
+        </button>
+        <button class="tab-btn" onclick="switchTab('my', this)">
+          <i class="fa-solid fa-heart" style="margin-right:5px;"></i>My Donations
+        </button>
+      </div>
+
+      <!-- ACTIVE CAMPAIGNS -->
+      <div id="tab-active">
+        <div class="campaigns-grid" id="activeCampaigns">
+          <div class="empty-state" style="grid-column:1/-1;">
+            <i class="fa-solid fa-hand-holding-heart"></i>
+            <h3>Loading campaigns...</h3>
+          </div>
+        </div>
+      </div>
+
+      <!-- CLOSED CAMPAIGNS -->
+      <div id="tab-closed" style="display:none;">
+        <div class="campaigns-grid" id="closedCampaigns">
+          <div class="empty-state" style="grid-column:1/-1;">
+            <i class="fa-solid fa-circle-check"></i>
+            <h3>Loading...</h3>
+          </div>
+        </div>
+      </div>
+
+      <!-- MY DONATIONS -->
+      <div id="tab-my" style="display:none;">
+        <div class="card">
+          <div class="card-title"><i class="fa-solid fa-heart" style="color:var(--red);"></i> My Donations</div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Campaign</th>
+                  <th>Amount</th>
+                  <th>Receipt</th>
+                  <th>Date</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="myDonationsBody">
+                <tr><td colspan="5"><div class="empty-state"><i class="fa-solid fa-heart"></i><h3>No donations yet</h3><p>Support a campaign above</p></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- DONATE MODAL -->
+<div class="modal-overlay" id="donateModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="modalTitle">Donate to Campaign</div>
+        <div class="modal-subtitle" id="modalSubtitle">Support this fundraiser via M-Pesa</div>
+      </div>
+      <button class="modal-close" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <div id="donateForm">
+      <div class="form-group">
+        <label>Amount (KES)</label>
+        <div class="amount-presets" id="modalPresets">
+          <button class="preset-btn" onclick="selectModalPreset(this, 100)">100</button>
+          <button class="preset-btn" onclick="selectModalPreset(this, 200)">200</button>
+          <button class="preset-btn" onclick="selectModalPreset(this, 500)">500</button>
+          <button class="preset-btn" onclick="selectModalPreset(this, 1000)">1,000</button>
+          <button class="preset-btn" onclick="selectModalPreset(this, 2000)">2,000</button>
+          <button class="preset-btn" onclick="selectModalPreset(this, 5000)">5,000</button>
+        </div>
+        <div class="input-wrap">
+          <i class="fa-solid fa-coins icon"></i>
+          <input type="number" id="modalAmount" placeholder="Or enter custom amount" min="10" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>M-Pesa Phone Number</label>
+        <div class="input-wrap">
+          <i class="fa-solid fa-phone icon"></i>
+          <input type="tel" id="modalPhone" placeholder="0712345678" maxlength="12" />
+        </div>
+      </div>
+
+      <button class="btn-primary" id="donateBtn" onclick="submitDonation()">
+        <i class="fa-solid fa-heart"></i> Donate via M-Pesa
+      </button>
+    </div>
+
+    <div class="stk-waiting" id="stkWaiting">
+      <div style="font-size:40px;margin-bottom:12px;">📱</div>
+      <h4>Check your phone!</h4>
+      <p>Enter your M-Pesa PIN to complete the donation to this campaign.</p>
+      <p style="margin-top:8px;font-size:12px;color:var(--gray);" id="stkWaitTimer">Waiting for confirmation...</p>
+    </div>
+  </div>
+</div>
+
+<div id="cc-toast"></div>
+
+<script src="supabase.js"></script>
+<script>
+  let currentUser = null;
+  let activeCampaignId = null;
+  let modalSelectedAmount = null;
+  let pollTimer = null;
+
+  const TYPE_LABELS = {
+    funeral: { label: 'Funeral Support', cls: 'type-funeral', icon: 'fa-dove' },
+    medical: { label: 'Medical Fund', cls: 'type-medical', icon: 'fa-heart-pulse' },
+    education: { label: 'School Fees', cls: 'type-education', icon: 'fa-graduation-cap' },
+    general: { label: 'General Fund', cls: 'type-general', icon: 'fa-hand-holding-heart' }
+  };
+
+  async function init() {
+    currentUser = await initPage();
+    if (!currentUser) return;
+    document.getElementById('modalPhone').value = currentUser.phone ? currentUser.phone.replace('254', '0') : '';
+
+    await loadActiveCampaigns();
+  }
+
+  function switchTab(tab, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    ['active', 'closed', 'my'].forEach(t => {
+      document.getElementById(`tab-${t}`).style.display = t === tab ? 'block' : 'none';
+    });
+    if (tab === 'closed') loadClosedCampaigns();
+    if (tab === 'my') loadMyDonations();
+  }
+
+  function campaignCardHTML(c) {
+    const pct = c.target_amount > 0 ? Math.min(100, Math.round((c.raised_amount / c.target_amount) * 100)) : 0;
+    const color = pct >= 75 ? 'var(--green)' : pct >= 40 ? 'var(--orange)' : 'var(--blue)';
+    const type = TYPE_LABELS[c.campaign_type] || TYPE_LABELS.general;
+    const isActive = c.status === 'active';
+
+    let daysLeft = '';
+    if (c.end_date) {
+      const diff = Math.ceil((new Date(c.end_date) - Date.now()) / 86400000);
+      daysLeft = diff > 0 ? `${diff} day${diff !== 1 ? 's' : ''} left` : 'Ended';
+    }
+
+    const imgHtml = c.image_url
+      ? `<div style="width:100%;height:160px;overflow:hidden;border-bottom:1px solid var(--gray-lt);">
+           <img src="${sanitise(c.image_url)}" alt="${sanitise(c.title)}"
+                style="width:100%;height:100%;object-fit:cover;" loading="lazy" />
+         </div>`
+      : '';
+
+    return `
+      <div class="campaign-card">
+        ${imgHtml}
+        <div class="campaign-card-header">
+          <span class="campaign-type-badge ${type.cls}">
+            <i class="fa-solid ${type.icon}"></i> ${type.label}
+          </span>
+          <div class="campaign-card-title">${c.title}</div>
+          <div class="campaign-card-desc">${c.description ? c.description.slice(0, 100) + (c.description.length > 100 ? '...' : '') : 'No description provided.'}</div>
+        </div>
+        <div class="campaign-card-body">
+          <div class="progress-bar">
+            <div class="progress-fill" style="width:${pct}%;background:${color};"></div>
+          </div>
+          <div class="progress-meta">
+            <span><strong>${formatKES(c.raised_amount)}</strong> raised</span>
+            <span><strong>${pct}%</strong> of ${formatKES(c.target_amount)}</span>
+          </div>
+        </div>
+        <div class="campaign-footer">
+          <div class="campaign-days">
+            <i class="fa-regular fa-clock"></i>
+            ${daysLeft || 'No deadline'}
+          </div>
+          ${isActive
+            ? `<button class="btn-donate" onclick="openDonateModal('${c.id}', '${c.title.replace(/'/g, "\\'")}')">
+                <i class="fa-solid fa-heart"></i> Donate
+              </button>`
+            : `<span style="font-size:12px;color:var(--gray);font-weight:600;">Campaign Closed</span>`
+          }
+        </div>
+      </div>`;
+  }
+
+  async function loadActiveCampaigns() {
+    const { data } = await sb.from('campaigns').select('*').eq('status', 'active').order('created_at', { ascending: false });
+    const container = document.getElementById('activeCampaigns');
+    if (!data || data.length === 0) {
+      container.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
+        <i class="fa-solid fa-hand-holding-heart"></i>
+        <h3>No active campaigns</h3>
+        <p>Check back soon — new campaigns will appear here.</p>
+      </div>`;
+      return;
+    }
+    container.innerHTML = data.map(campaignCardHTML).join('');
+  }
+
+  async function loadClosedCampaigns() {
+    const { data } = await sb.from('campaigns').select('*').eq('status', 'closed').order('created_at', { ascending: false });
+    const container = document.getElementById('closedCampaigns');
+    if (!data || data.length === 0) {
+      container.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
+        <i class="fa-solid fa-circle-check"></i>
+        <h3>No closed campaigns yet</h3>
+        <p>Past campaigns will appear here.</p>
+      </div>`;
+      return;
+    }
+    container.innerHTML = data.map(campaignCardHTML).join('');
+  }
+
+  async function loadMyDonations() {
+    const { data } = await sb
+      .from('contributions')
+      .select('*, campaigns(title)')
+      .eq('user_id', currentUser.id)
+      .not('campaign_id', 'is', null)
+      .order('created_at', { ascending: false });
+
+    const tbody = document.getElementById('myDonationsBody');
+    if (!data || data.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state">
+        <i class="fa-solid fa-heart"></i><h3>No donations yet</h3><p>Support an active campaign above</p>
+      </div></td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = data.map(d => `
+      <tr>
+        <td style="font-weight:600;">${d.campaigns?.title || 'Unknown Campaign'}</td>
+        <td style="font-weight:700;color:var(--green);">${formatKES(d.amount)}</td>
+        <td style="font-size:12px;color:var(--gray);">${d.receipt_number || '—'}</td>
+        <td>${formatDate(d.created_at)}</td>
+        <td><span class="badge-status ${d.status === 'confirmed' ? 'badge-confirmed' : 'badge-pending'}">${d.status}</span></td>
+      </tr>`).join('');
+  }
+
+  // ── DONATE MODAL ──────────────────────────────────────────
+  function openDonateModal(campaignId, campaignTitle) {
+    activeCampaignId = campaignId;
+    modalSelectedAmount = null;
+    document.getElementById('modalTitle').textContent = campaignTitle;
+    document.getElementById('modalSubtitle').textContent = 'Support this fundraiser via M-Pesa';
+    document.getElementById('modalAmount').value = '';
+    document.getElementById('donateForm').style.display = 'block';
+    document.getElementById('stkWaiting').classList.remove('show');
+    document.querySelectorAll('#modalPresets .preset-btn').forEach(b => b.classList.remove('selected'));
+    document.getElementById('donateModal').classList.add('show');
+  }
+
+  function closeModal() {
+    document.getElementById('donateModal').classList.remove('show');
+    if (pollTimer) clearInterval(pollTimer);
+    activeCampaignId = null;
+  }
+
+  function selectModalPreset(btn, amount) {
+    document.querySelectorAll('#modalPresets .preset-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    modalSelectedAmount = amount;
+    document.getElementById('modalAmount').value = amount;
+  }
+
+  async function submitDonation() {
+    const amount = Number(document.getElementById('modalAmount').value);
+    const phone = document.getElementById('modalPhone').value.trim();
+    const btn = document.getElementById('donateBtn');
+
+    if (!amount || amount < 10) { showToast('Enter a valid amount (min KES 10)', 'error'); return; }
+    if (!phone || !/^(07|01)\d{8}$/.test(phone)) { showToast('Enter a valid Kenyan phone number', 'error'); return; }
+
+    const formattedPhone = phone.replace(/^0/, '254');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Sending to phone...';
+
+    try {
+      const { data: contrib, error: insertErr } = await sb.from('contributions').insert({
+        user_id: currentUser.id,
+        campaign_id: activeCampaignId,
+        amount,
+        status: 'pending',
+        phone: formattedPhone
+      }).select().single();
+
+      if (insertErr) throw insertErr;
+
+      const { data: { session } } = await sb.auth.getSession();
+      const token = session?.access_token;
+      if (!token) throw new Error('Login session expired. Please refresh and try again.');
+
+      const { data: stkData, error: stkErr } = await sb.functions.invoke('mpesa-stk-push', {
+        body: {
+          phone: formattedPhone,
+          amount,
+          contribution_id: contrib.id,
+          account_ref: `CC-FUND-${activeCampaignId.slice(0, 6).toUpperCase()}`,
+          description: 'Chesikaki Comrades Fundraiser Donation'
+        },
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+
+      if (stkErr || !stkData?.success) throw new Error(stkData?.message || 'STK push failed');
+
+      document.getElementById('donateForm').style.display = 'none';
+      document.getElementById('stkWaiting').classList.add('show');
+      showToast('STK push sent! Check your phone 📱', 'success');
+
+      let attempts = 0;
+      pollTimer = setInterval(async () => {
+        attempts++;
+        document.getElementById('stkWaitTimer').textContent = `Checking... (${attempts * 5}s)`;
+
+        const { data: updated } = await sb.from('contributions').select('status, receipt_number').eq('id', contrib.id).single();
+
+        if (updated?.status === 'confirmed') {
+          clearInterval(pollTimer);
+          closeModal();
+          showToast(`Donation confirmed! Thank you 🙏 Receipt: ${updated.receipt_number}`, 'success');
+          await loadActiveCampaigns();
+        } else if (updated?.status === 'failed' || attempts >= 24) {
+          clearInterval(pollTimer);
+          closeModal();
+          showToast(updated?.status === 'failed' ? 'Donation cancelled or failed.' : 'Donation timed out. Try again.', 'error');
+        }
+      }, 5000);
+
+    } catch (err) {
+      showToast(err.message || 'Donation failed. Please try again.', 'error');
+      console.error(err);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-heart"></i> Donate via M-Pesa';
+    }
+  }
+
+  // Close modal on overlay click
+  document.getElementById('donateModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('sidebarOverlay').classList.toggle('show'); }
+  function closeSidebar() { document.getElementById('sidebar').classList.remove('open'); document.getElementById('sidebarOverlay').classList.remove('show'); }
+
+  init();
+</script>
+</body>
+</html>

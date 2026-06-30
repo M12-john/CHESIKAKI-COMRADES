@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — Chesikaki Comrades</title>
+  
+  <link rel="icon" href="/favicon.ico" sizes="32x32 16x16" type="image/x-icon" />
+  <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --blue:    #2563EB;
+      --blue-dk: #1E3A8A;
+      --green:   #16A34A;
+      --bg:      #F3F4F6;
+      --white:   #ffffff;
+      --gray:    #6B7280;
+      --gray-lt: #E5E7EB;
+    }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: #111827; }
+
+    /* ── NAV ── */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(255,255,255,0.97); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--gray-lt);
+      padding: 0 24px; height: 64px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .nav-logo-icon { width: 36px; height: 36px; background: var(--blue-dk); border-radius: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .nav-logo-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .nav-logo-icon i { color: #fff; font-size: 16px; }
+    .nav-logo-text { font-weight: 700; font-size: 15px; color: var(--blue-dk); }
+    .nav-back { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--blue); text-decoration: none; font-weight: 500; }
+    .nav-back:hover { text-decoration: underline; }
+
+    /* ── HERO ── */
+    .hero {
+      background: linear-gradient(135deg, var(--blue-dk) 0%, #1d4ed8 100%);
+      color: #fff; padding: 56px 24px 60px; text-align: center;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25);
+      padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 600;
+      margin-bottom: 20px;
+    }
+    .hero h1 { font-size: clamp(28px, 5vw, 44px); font-weight: 800; margin-bottom: 12px; }
+    .hero p { font-size: 15px; color: rgba(255,255,255,0.8); max-width: 520px; margin: 0 auto; line-height: 1.7; }
+    .hero-meta { display: flex; align-items: center; justify-content: center; gap: 20px; margin-top: 20px; flex-wrap: wrap; }
+    .hero-meta span { font-size: 13px; color: rgba(255,255,255,0.7); display: flex; align-items: center; gap: 5px; }
+
+    /* ── LAYOUT ── */
+    .container { max-width: 880px; margin: 0 auto; padding: 48px 24px 80px; }
+
+    /* ── TOC ── */
+    .toc-card {
+      background: var(--white); border-radius: 14px; padding: 24px 28px;
+      border: 1px solid var(--gray-lt); margin-bottom: 36px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .toc-title { font-size: 14px; font-weight: 700; color: #111827; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+    .toc-title i { color: var(--blue); }
+    .toc-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; }
+    .toc-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--blue); text-decoration: none; font-weight: 500; padding: 4px 0; }
+    .toc-item:hover { text-decoration: underline; }
+    .toc-num { width: 20px; height: 20px; border-radius: 50%; background: #EFF6FF; color: var(--blue); font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+    /* ── SECTIONS ── */
+    .section { margin-bottom: 40px; }
+    .section-anchor { display: block; height: 80px; margin-top: -80px; visibility: hidden; }
+    .section-header {
+      display: flex; align-items: flex-start; gap: 14px; margin-bottom: 18px;
+      padding-bottom: 14px; border-bottom: 2px solid var(--blue);
+    }
+    .section-icon {
+      width: 40px; height: 40px; border-radius: 10px; background: #EFF6FF;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px; color: var(--blue); flex-shrink: 0;
+    }
+    .section-num { font-size: 11px; font-weight: 700; color: var(--blue); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 2px; }
+    .section-title { font-size: 20px; font-weight: 800; color: #111827; }
+
+    .prose { font-size: 15px; line-height: 1.8; color: #374151; }
+    .prose p { margin-bottom: 14px; }
+    .prose p:last-child { margin-bottom: 0; }
+    .prose strong { color: #111827; font-weight: 700; }
+
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+    .info-box {
+      background: var(--bg); border-radius: 10px; padding: 14px 16px;
+      border-left: 3px solid var(--blue);
+    }
+    .info-box-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--blue); margin-bottom: 6px; }
+    .info-box-list { list-style: none; }
+    .info-box-list li { font-size: 13px; color: #374151; padding: 3px 0; display: flex; align-items: flex-start; gap: 6px; }
+    .info-box-list li::before { content: '•'; color: var(--blue); font-weight: 700; flex-shrink: 0; }
+
+    .highlight-box {
+      background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 12px;
+      padding: 16px 20px; margin: 16px 0; display: flex; gap: 12px;
+    }
+    .highlight-box i { color: var(--blue); font-size: 18px; flex-shrink: 0; margin-top: 2px; }
+    .highlight-box-text { font-size: 14px; color: #1E40AF; line-height: 1.6; }
+
+    .warning-box {
+      background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 12px;
+      padding: 16px 20px; margin: 16px 0; display: flex; gap: 12px;
+    }
+    .warning-box i { color: #D97706; font-size: 18px; flex-shrink: 0; margin-top: 2px; }
+    .warning-box-text { font-size: 14px; color: #92400E; line-height: 1.6; }
+
+    .rights-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin: 16px 0; }
+    .right-item {
+      background: var(--white); border: 1px solid var(--gray-lt); border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .right-icon { font-size: 20px; margin-bottom: 8px; }
+    .right-title { font-size: 13px; font-weight: 700; color: #111827; margin-bottom: 4px; }
+    .right-desc { font-size: 12px; color: var(--gray); line-height: 1.5; }
+
+    /* ── CONTACT CARD ── */
+    .contact-card {
+      background: linear-gradient(135deg, var(--blue-dk), var(--blue));
+      border-radius: 16px; padding: 28px; color: #fff; text-align: center; margin-top: 40px;
+    }
+    .contact-card h3 { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+    .contact-card p { font-size: 14px; opacity: 0.85; margin-bottom: 20px; line-height: 1.6; }
+    .contact-links { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .contact-link {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3);
+      padding: 10px 20px; border-radius: 8px; color: #fff; text-decoration: none;
+      font-size: 14px; font-weight: 600; transition: background 0.15s;
+    }
+    .contact-link:hover { background: rgba(255,255,255,0.25); }
+
+    /* ── FOOTER ── */
+    footer {
+      background: #111827; color: rgba(255,255,255,0.6);
+      padding: 28px 24px; text-align: center; font-size: 13px;
+    }
+    footer a { color: rgba(255,255,255,0.8); text-decoration: none; }
+    footer a:hover { color: #fff; }
+    .footer-links { display: flex; justify-content: center; gap: 20px; margin-bottom: 12px; flex-wrap: wrap; }
+
+    /* ── DIVIDER ── */
+    hr.section-divider { border: none; border-top: 1px solid var(--gray-lt); margin: 40px 0; }
+
+    @media (max-width: 640px) {
+      .toc-list { grid-template-columns: 1fr; }
+      .info-grid { grid-template-columns: 1fr; }
+      .rights-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 400px) {
+      .rights-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <a href="index.html" class="nav-logo">
+      <div class="nav-logo-icon">
+        <img src="./logo/logo.jpeg" alt="Chesikaki Comrades logo" />
+      </div>
+      <span class="nav-logo-text">Chesikaki Comrades</span>
+    </a>
+    <a href="index.html" class="nav-back"><i class="fa-solid fa-arrow-left"></i> Back to Home</a>
+  </nav>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-badge"><i class="fa-solid fa-shield-halved"></i> Your Privacy Matters</div>
+    <h1>Privacy Policy</h1>
+    <p>We are committed to protecting your personal information and being transparent about how we collect, use, and safeguard your data.</p>
+    <div class="hero-meta">
+      <span><i class="fa-regular fa-calendar"></i> Effective Date: <span id="privacyEffectiveDate">1 January 2025</span></span>
+      <span><i class="fa-solid fa-rotate"></i> Last Updated: <span id="privacyLastUpdated">1 June 2025</span></span>
+      <span><i class="fa-solid fa-location-dot"></i> Nairobi, Kenya</span>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="container">
+
+    <!-- TABLE OF CONTENTS -->
+    <div class="toc-card">
+      <div class="toc-title"><i class="fa-solid fa-list"></i> Table of Contents</div>
+      <div class="toc-list">
+        <a href="#section-1" class="toc-item"><span class="toc-num">1</span> Information We Collect</a>
+        <a href="#section-2" class="toc-item"><span class="toc-num">2</span> How We Use Your Information</a>
+        <a href="#section-3" class="toc-item"><span class="toc-num">3</span> Data Sharing & Third Parties</a>
+        <a href="#section-4" class="toc-item"><span class="toc-num">4</span> M-Pesa & Payment Data</a>
+        <a href="#section-5" class="toc-item"><span class="toc-num">5</span> Data Security</a>
+        <a href="#section-6" class="toc-item"><span class="toc-num">6</span> Your Rights</a>
+        <a href="#section-7" class="toc-item"><span class="toc-num">7</span> Data Retention</a>
+        <a href="#section-8" class="toc-item"><span class="toc-num">8</span> Cookies & Local Storage</a>
+        <a href="#section-9" class="toc-item"><span class="toc-num">9</span> Children's Privacy</a>
+        <a href="#section-10" class="toc-item"><span class="toc-num">10</span> Changes to This Policy</a>
+      </div>
+    </div>
+
+    <!-- INTRO -->
+    <div class="highlight-box">
+      <i class="fa-solid fa-circle-info"></i>
+      <div class="highlight-box-text">
+        This Privacy Policy applies to the Chesikaki Comrades Community Platform ("Platform", "we", "us", or "our"). By registering or using this platform, you agree to the collection and use of information as described in this policy. If you do not agree, please do not use the platform.
+      </div>
+    </div>
+
+    <!-- SECTION 1 -->
+    <span class="section-anchor" id="section-1"></span>
+    <div class="section">
+      <div class="section-header">
+        <div class="section-icon"><i class="fa-solid fa-database"></i></div>
+        <div>
+          <div class="section-num">Section 1</div>
+          <div class="section-title">Information We Collect</div>
+        </div>
+      </div>
+      <div class="prose">
+        <p>We collect information you provide directly to us when you register and use the platform, as well as information generated automatically through your use of our services.</p>
+      </div>
+      <div class="info-grid">
+        <div class="info-box">
+          <div class="info-box-title">Personal Information</div>
+          <ul class="info-box-list">
+            <li>Full name</li>
+            <li>National ID number</li>
+            <li>Phone number (M-Pesa)</li>
+            <li>Email address</li>
+            <li>Account password (hashed)</li>
+          </ul>
+        </div>
+        <div class="info-box">
+          <div class="info-box-title">Activity Data</div>
+          <ul class="info-box-list">
+            <li>Contribution amounts & receipts</li>
+            <li>Fundraiser donation history</li>
+            <li>Election votes (anonymous)</li>
+            <li>Login timestamps</li>
+            <li>Platform actions & audit logs</li>
+          </ul>
+        </div>
+        <div class="info-box">
+          <div class="info-box-title">Technical Data</div>
+          <ul class="info-box-list">
+            <li>IP address</li>
+            <li>Browser type and version</li>
+            <li>Device type</li>
+            <li>Session tokens</li>
+          </ul>
+        </div>
+        <div class="info-box">
+          <div class="info-box-title">Payment Data</div>
+          <ul class="info-box-list">
+            <li>M-Pesa receipt numbers</li>
+            <li>Transaction amounts</li>
+            <li>Payment timestamps</li>
+            <li>Phone number used for payment</li>
+          </ul>
+        </div>
+      </div>
+      <div class="warning-box">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <div class="warning-box-text"><strong>We never store your M-Pesa PIN or full card details.</strong> All payment authentication is handled directly by Safaricom's M-Pesa Daraja API. We only receive confirmation receipts after a successful transaction.</div>
+      </div>
+    </div>
+
+    <hr class="section-divider" />
+
+    <!-- SECTION 2 -->
+    <span class="section-anchor" id="section-2"></span>
+    <div class="section">
+      <div class="section-header">
+        <div class="section-icon"><i class="fa-solid fa-gears"></i></div>
+        <div>
+          <div class="section-num">Section 2</div>
+          <div class="section-title">How We Use Your Information</div>
+        </div>
+      </div>
+      <div class="prose">
+        <p>We use the information we collect for the following purposes:</p>
+        <p><strong>Platform Operation:</strong> To create and manage your account, process contributions and donations, facilitate elections and voting, deliver announcements, and send notifications related to community activities.</p>
+        <p><strong>Financial Accountability:</strong> To maintain accurate records of all contributions and fundraiser donations, generate reports for administrators and treasurers, and prevent duplicate or fraudulent transactions.</p>
+        <p><strong>Security & Fraud Prevention:</strong> To verify your identity, detect unauthorised access, prevent double voting, block duplicate payments, and maintain comprehensive audit logs for all platform actions.</p>
+        <p><strong>Communication:</strong> To send you in-platform notifications about payment confirmations, election openings and results, new fundraising campaigns, and community announcements published by administrators.</p>
+        <p><strong>Platform Improvement:</strong> To analyse usage patterns, identify technical issues, and improve the functionality and user experience of the platform.</p>
+      </div>
+      <div class="highlight-box">
+        <i class="fa-solid fa-ban"></i>
+        <div class="highlight-box-text"><strong>We will never:</strong> sell your personal data to third parties, use your data for advertising purposes, share your information with other community groups without your consent, or use your data in any way not described in this policy.</div>
+      </div>
+    </div>
+
+    <hr class="section-divider" />
+
+    <!-- SECTION 3 -->
+    <span class="section-anchor" id="section-3"></span>
+    <div class="section">
+      <div class="section-header">
+        <div class="section-icon"><i class="fa-solid fa-share-nodes"></i></div>
+        <div>
+          <div class="section-num">Section 3</div>
+          <div class="section-title">Data Sharing & Third Parties</div>
+        </div>
+      </div>
+      <div class="prose">
+        <p>We limit data sharing strictly to what is necessary to operate the platform. The following third-party services are involved:</p>
+      </div>
+      <div class="info-grid">
+        <div class="info-box" style="border-left-color:#16A34A;">
+          <div class="info-box-title" style="color:#16A34A;">Supabase (Database & Auth)</div>
+          <ul class="info-box-list">
+            <li>Stores all platform data securely</li>
+            <li>Manages authentication tokens</li>
+            <li>Hosted on secure cloud infrastructure</li>
+            <li>GDPR-compliant data processor</li>
+          </ul>
+        </div>
+        <div class="info-box" style="border-left-color:#16A34A;">
+          <div class="info-box-title" style="color:#16A34A;">Safaricom M-Pesa Daraja API</div>
+          <ul class="info-box-list">
+            <li>Processes STK Push payment requests</li>
+            <li>Returns transaction receipts only</li>
+            <li>Your PIN never leaves Safaricom</li>
+            <li>Regulated by CBK (Central Bank of Kenya)</li>
+          </ul>
+        </div>
+      </div>
+      <div class="prose">
+        <p>We may also disclose your information when required by Kenyan law, court order, or lawful government authority, or where necessary to protect the rights, property, or safety of the community or its members.</p>
+      </div>
+    </div>
+
+    <hr class="section-divider" />
+
+    <!-- SECTION 4 -->
+    <span class="section-anchor" id="section-4"></span>
+    <div class="section">
+      <div class="section-header">
+        <div class="section-icon"><i class="fa-solid fa-mobile-screen-button"></i></div>
+        <div>
+          <div class="section-num">Section 4</div>
+          <div class="section-title">M-Pesa & Payment Data</div>
+        </div>
+      </div>
+      <div class="prose">
+        <p>When you make a contribution or donation, we initiate an STK Push request to your registered M-Pesa number via Safaricom's Daraja API. This process involves:</p>
+        <p><strong>What we send to Safaricom:</strong> Your phone number, the transaction amount, and a reference code identifying the payment.</p>
+        <p><strong>What we receive back:</strong> A receipt number, transaction status (success or failure), and the confirmed amount. We store these details to maintain accurate financial records.</p>
+        <p><strong>What we never access:</strong> Your M-Pesa PIN, Safaricom account balance, or any other transactions in your M-Pesa history outside of payments made on this platform.</p>
+        <p>All payment records are visible to platform administrators and treasurers for audit and accountability purposes, in line with the community's transparency policy. Members can view their own payment history at any time from their profile.</p>
+      </div>
+    </div>
+
+    <hr class="section-divider" />
+
+    <!-- SECTION 5 -->
+    <span class="section-anchor" id="section-5"></span>
+    <div class="section">
+      <div class="section-header">
+        <div class="section-icon"><i class="fa-solid fa-lock"></i></div>
+        <div>
+          <div class="section-num">Section 5</div>
+          <div class="section-title">Data Security</div>
+        </div>
+      </div>
+      <div class="prose">
+        <p>We implement multiple layers of security to protect your personal information:</p>
+      </div>
+      <div class="info-grid">
+        <div class="info-box">
+          <div class="info-box-title">Encryption</div>
+          <ul class="info-box-list">
+            <li>All data transmitted over HTTPS/TLS</li>
+            <li>Passwords hashed using bcrypt</li>
+            <li>Database encrypted at rest</li>
+          </ul>
+        </div>
+        <div class="info-box">
+          <div class="info-box-title">Access Control</div>
+          <ul class="info-box-list">
+            <li>Row-Level Security (RLS) on all tables</li>
+            <li>Role-based access (member, treasurer, admin)</li>
+            <li>Members can only see their own data</li>
+          </ul>
+        </div>
+        <div class="info-box">
+          <div class="info-box-title">Fraud Prevention</div>
+          <ul class="info-box-list">
+            <li>Duplicate payment detection</li>
+            <li>One vote per member enforcement</li>
+            <li>Full audit log of all actions</li>
+          </ul>
+        </div>
+        <div class="info-box">
+          <div class="info-box-title">Authentication</div>
+          <ul class="info-box-list">
+            <li>Secure session tokens</li>
+            <li>Automatic session expiry</li>
+            <li>Admin approval required for new accounts</li>
+          </ul>
+        </div>
+      </div>
+      <div class="prose">
+        <p>While we take every reasonable precaution, no system is completely immune to security risks. We encourage you to use a strong password and never share your account credentials with anyone.</p>
+      </div>
+    </div>
+
+    <hr class="section-divider" />
+
+    <!-- SECTION 6 -->
+    <span class="section-anchor" id="section-6"></span>
+    <div class="section">
+      <div class="section-header">
+        <div class="section-icon"><i class="fa-solid fa-user-shield"></i></div>
+        <div>
+          <div class="section-num">Section 6</div>
+          <div class="section-title">Your Rights</div>
+        </div>
+      </div>
+      <div class="prose">
+        <p>As a member of the Chesikaki Comrades platform, you have the following rights regarding your personal data:</p>
+      </div>
+      <div class="rights-grid">
+        <div class="right-item">
+          <div class="right-icon">👁️</div>
+          <div class="right-title">Right to Access</div>
+          <div class="right-desc">View all personal data we hold about you, including your profile, contribution history, and activity logs.</div>
+        </div>
+        <div class="right-item">
+          <div class="right-icon">✏️</div>
+          <div class="right-title">Right to Rectification</div>
+          <div class="right-desc">Update your name, phone number, and other personal details directly from your profile page at any time.</div>
+        </div>
+        <div class="right-item">
+          <div class="right-icon">🗑️</div>
+          <div class="right-title">Right to Deletion</div>
+          <div class="right-desc">Request deletion of your account and personal data by contacting your group administrator. Financial records may be retained for audit purposes.</div>
+        </div>
+        <div class="right-item">
+          <div class="right-icon">📦</div>
+          <div class="right-title">Right to Portability</div>
+          <div class="right-desc">Request a copy of your personal data in a machine-readable format (CSV) by contacting your administrator.</div>
+        </div>
+        <div class="right-item">
+          <div class="right-icon">🚫</div>
+          <div class="right-title">Right to Object</div>
+          <div class="right-desc">Object to how your data is being processed in certain circumstances by contacting the platform administrator.</div>
+        </div>
+        <div class="right-item">
+          <div class="right-icon">🔒</div>
+          <div class="right-title">Right to Restriction</div>
+          <div class="right-desc">Request that we restrict processing of your personal data while a dispute or concern is being resolved.</div>
+        </div>
+      </div>
+      <div class="highlight-box">
+        <i class="fa-solid fa-envelope"></i>
+        <div class="highlight-box-text">To exercise any of these rights, contact your group administrator or reach out through the platform's official channels. We will respond to all legitimate requests within 30 days in accordance with applicable Kenyan data protection law.</div>
+      </div>
+    </div>
+
+    <hr class="section-divider" />
+
+    <!-- SECTION 7 -->
+    <span class="section-anchor" id="section-7"></span>
+    <div class="section">
+      <div class="section-header">
+        <div class="section-icon"><i class="fa-solid fa-calendar-check"></i></div>
+        <div>
+          <div class="section-num">Section 7</div>
+          <div class="section-title">Data Retention</div>
+        </div>
+      </div>
+      <div class="prose">
+        <p>We retain your personal data for as long as your account is active or as needed to provide you with the platform's services. The following retention periods apply:</p>
+        <p><strong>Account Data:</strong> Retained for the duration of your membership and for 2 years after account closure, in case of disputes or reinstatement requests.</p>
+        <p><strong>Financial Records (Contributions & Donations):</strong> Retained for a minimum of 7 years in compliance with Kenyan financial record-keeping requirements under the Income Tax Act and community audit obligations.</p>
+        <p><strong>Election Votes:</strong> Vote records are retained indefinitely for transparency and auditability, but individual votes are not linked to members in publicly visible results. Vote counts are shown per candidate only.</p>
+        <p><strong>Audit Logs:</strong> System and activity logs are retained for 2 years to support security monitoring and fraud investigation.</p>
+        <p><strong>Notifications:</strong> Retained for 90 days after which they are automatically purged.</p>
+      </div>
+    </div>
+
+    <hr class="section-divider" />
+
+    <!-- SECTION 8 -->
+    <span class="section-anchor" id="section-8"></span>
+    <div class="section">
+      <div class="section-header">
+        <div class="section-icon"><i class="fa-solid fa-cookie-bite"></i></div>
+        <div>
+          <div class="section-num">Section 8</div>
+          <div class="section-title">Cookies & Local Storage</div>
+        </div>
+      </div>
+      <div class="prose">
+        <p>The Chesikaki Comrades platform uses minimal browser storage to function correctly:</p>
+        <p><strong>Session Tokens:</strong> We store authentication session tokens in your browser's local storage to keep you logged in. These tokens expire automatically and are cleared when you sign out.</p>
+        <p><strong>No Tracking Cookies:</strong> We do not use third-party tracking cookies, advertising pixels, or analytics services that monitor your behaviour across other websites.</p>
+        <p><strong>No Marketing:</strong> We do not use your data or browsing behaviour for targeted advertising of any kind.</p>
+        <p>You can clear all stored data by signing out of the platform or clearing your browser's site data. This will require you to log in again on your next visit.</p>
+      </div>
+    </div>
+
+    <hr class="section-divider" />
+
+    <!-- SECTION 9 -->
+    <span class="section-anchor" id="section-9"></span>
+    <div class="section">
+      <div class="section-header">
+        <div class="section-icon"><i class="fa-solid fa-child"></i></div>
+        <div>
+          <div class="section-num">Section 9</div>
+          <div class="section-title">Children's Privacy</div>
+        </div>
+      </div>
+      <div class="prose">
+        <p>The Chesikaki Comrades platform is intended for use by adults aged 18 years and above. We do not knowingly collect personal information from persons under the age of 18.</p>
+        <p>If you believe that a minor has registered on the platform without appropriate consent, please contact the platform administrator immediately so that the account can be reviewed and removed.</p>
+      </div>
+    </div>
+
+    <hr class="section-divider" />
+
+    <!-- SECTION 10 -->
+    <span class="section-anchor" id="section-10"></span>
+    <div class="section">
+      <div class="section-header">
+        <div class="section-icon"><i class="fa-solid fa-rotate"></i></div>
+        <div>
+          <div class="section-num">Section 10</div>
+          <div class="section-title">Changes to This Policy</div>
+        </div>
+      </div>
+      <div class="prose">
+        <p>We may update this Privacy Policy from time to time to reflect changes in our practices, legal requirements, or platform features. When we make material changes, we will:</p>
+        <p>Publish the updated policy on this page with a new "Last Updated" date, and notify all active members via an in-platform announcement so you are always aware of how your data is being used.</p>
+        <p>Your continued use of the platform after a policy update constitutes acceptance of the revised terms. If you do not agree with any changes, you may contact your administrator to request account deactivation.</p>
+      </div>
+      <div class="highlight-box">
+        <i class="fa-solid fa-scale-balanced"></i>
+        <div class="highlight-box-text">This Privacy Policy is governed by the laws of Kenya, including the <strong>Data Protection Act, 2019</strong> (No. 24 of 2019) and applicable regulations issued by the Office of the Data Protection Commissioner (ODPC).</div>
+      </div>
+    </div>
+
+    <!-- CONTACT CARD -->
+    <!-- Custom privacy section (set by admin) -->
+    <div id="privacyCustomSection" style="display:none;">
+      <hr style="border:none;border-top:1px solid var(--gray-lt);margin:40px 0;" />
+      <div class="section" style="margin-bottom:0;">
+        <div class="section-header">
+          <div class="section-icon"><i class="fa-solid fa-file-lines"></i></div>
+          <div>
+            <div class="section-num">Community Addition</div>
+            <div class="section-title">Additional Terms</div>
+          </div>
+        </div>
+        <div class="prose" id="privacyCustomContent"></div>
+      </div>
+    </div>
+
+    <div class="contact-card">
+      <h3>Questions About Your Privacy?</h3>
+      <p>If you have any questions, concerns, or requests regarding this Privacy Policy or how we handle your personal data, please reach out to your Chesikaki Comrades group administrator<span id="privacyContactWrap"> at <strong><span id="privacyContactEmail"></span></strong></span>.</p>
+      <div class="contact-links">
+        <a href="index.html" class="contact-link"><i class="fa-solid fa-house"></i> Go to Home</a>
+        <a href="register.html" class="contact-link"><i class="fa-solid fa-user-plus"></i> Join the Community</a>
+        <a href="login.html" class="contact-link"><i class="fa-solid fa-right-to-bracket"></i> Member Login</a>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-links">
+      <a href="index.html">Home</a>
+      <a href="login.html">Login</a>
+      <a href="register.html">Register</a>
+      <a href="privacy.html">Privacy Policy</a>
+    </div>
+    <p>© 2025 Chesikaki Comrades Community Platform · All rights reserved · Governed by the Data Protection Act, 2019 (Kenya)</p>
+  </footer>
+
+  <!-- Supabase CDN for dynamic privacy settings -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase.js"></script>
+  <script>
+    // Load dynamic privacy settings from Supabase (public page — no auth required)
+    async function loadPrivacySettings() {
+      try {
+        const { data } = await sb.from('settings').select(
+          'group_name, privacy_effective_date, privacy_contact_email, privacy_custom_section'
+        ).single();
+
+        if (!data) return;
+
+        // Group name in page title
+        if (data.group_name) {
+          document.title = `Privacy Policy — ${data.group_name}`;
+        }
+
+        // Effective date
+        if (data.privacy_effective_date) {
+          const d = new Date(data.privacy_effective_date);
+          const formatted = d.toLocaleDateString('en-KE', { day: 'numeric', month: 'long', year: 'numeric' });
+          const el = document.getElementById('privacyEffectiveDate');
+          if (el) el.textContent = formatted;
+          // Also update last updated to today
+          const todayEl = document.getElementById('privacyLastUpdated');
+          if (todayEl) todayEl.textContent = formatted;
+        }
+
+        // Contact email
+        if (data.privacy_contact_email) {
+          const emailEl = document.getElementById('privacyContactEmail');
+          const wrapEl  = document.getElementById('privacyContactWrap');
+          if (emailEl) emailEl.textContent = data.privacy_contact_email;
+          if (wrapEl)  wrapEl.style.display = 'inline';
+        } else {
+          const wrapEl = document.getElementById('privacyContactWrap');
+          if (wrapEl) wrapEl.style.display = 'none';
+        }
+
+        // Custom section
+        if (data.privacy_custom_section && data.privacy_custom_section.trim()) {
+          const section  = document.getElementById('privacyCustomSection');
+          const content  = document.getElementById('privacyCustomContent');
+          if (section && content) {
+            // Sanitise and render — allow basic HTML from trusted admin
+            content.textContent = data.privacy_custom_section; // plain text safe render
+            section.style.display = 'block';
+          }
+        }
+
+      } catch (err) {
+        // Silently fail — privacy page works perfectly with hardcoded fallback text
+        console.log('[Privacy] Settings not loaded (Supabase not connected yet):', err.message);
+      }
+    }
+
+    loadPrivacySettings();
+  </script>
+</body>
+</html>

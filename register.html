@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register — Chesikaki Comrades</title>
+  
+  <link rel="icon" href="/favicon.ico" sizes="32x32 16x16" type="image/x-icon" />
+  <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <!-- Supabase CDN — loaded ONCE here, before supabase.js -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --blue:    #2563EB;
+      --blue-dk: #1E3A8A;
+      --green:   #16A34A;
+      --red:     #DC2626;
+      --orange:  #F59E0B;
+      --bg:      #F3F4F6;
+      --gray:    #6B7280;
+      --gray-lt: #E5E7EB;
+      --white:   #ffffff;
+    }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); min-height: 100vh; display: flex; flex-direction: column; }
+
+    nav {
+      background: var(--white); border-bottom: 1px solid var(--gray-lt);
+      padding: 0 24px; height: 64px;
+      display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+    }
+    .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .nav-logo-icon { width: 34px; height: 34px; background: var(--blue-dk); border-radius: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .nav-logo-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .nav-logo-icon i { color: #fff; font-size: 14px; }
+    .nav-logo-text { font-weight: 700; font-size: 15px; color: var(--blue-dk); }
+    .nav-link { font-size: 14px; color: var(--blue); text-decoration: none; font-weight: 500; }
+    .nav-link:hover { text-decoration: underline; }
+
+    main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 32px 16px; }
+
+    .auth-card {
+      background: var(--white); border-radius: 20px; padding: 40px 36px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08); width: 100%; max-width: 480px;
+      border: 1px solid var(--gray-lt);
+    }
+    .auth-icon { width: 56px; height: 56px; background: #EFF6FF; border-radius: 14px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; }
+    .auth-icon i { font-size: 22px; color: var(--blue); }
+    .auth-card h1 { font-size: 24px; font-weight: 800; color: #111827; margin-bottom: 6px; }
+    .auth-card > p { font-size: 14px; color: var(--gray); margin-bottom: 28px; }
+
+    /* FORM */
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px; }
+    .input-wrap { position: relative; }
+    .field-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--gray); font-size: 14px; pointer-events: none; }
+    input[type="email"], input[type="password"], input[type="text"], input[type="tel"] {
+      width: 100%; padding: 11px 44px 11px 40px;
+      border: 1.5px solid var(--gray-lt); border-radius: 10px;
+      font-size: 14px; font-family: 'Inter', sans-serif; outline: none;
+      background: var(--white); color: #111827;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+    input.input-error { border-color: var(--red) !important; box-shadow: 0 0 0 3px rgba(220,38,38,0.1) !important; }
+    .field-hint { font-size: 11px; color: var(--gray); margin-top: 4px; }
+
+    .toggle-pw {
+      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; cursor: pointer; color: var(--gray); font-size: 14px; padding: 4px;
+      display: flex; align-items: center;
+    }
+    .toggle-pw:hover { color: var(--blue); }
+
+    /* Password strength */
+    .pw-strength { margin-top: 8px; }
+    .pw-bars { display: flex; gap: 4px; margin-bottom: 4px; }
+    .pw-bar { flex: 1; height: 4px; background: var(--gray-lt); border-radius: 2px; transition: background 0.3s; }
+    .pw-label { font-size: 11px; color: var(--gray); }
+
+    /* Alert boxes */
+    .alert {
+      display: none; align-items: flex-start; gap: 10px;
+      padding: 11px 14px; border-radius: 10px; font-size: 13px;
+      line-height: 1.5; margin-bottom: 18px;
+    }
+    .alert.show { display: flex; }
+    .alert-error   { background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; }
+    .alert i { flex-shrink: 0; margin-top: 1px; }
+    .alert-text { flex: 1; }
+
+    /* Success state */
+    .success-panel {
+      display: none; text-align: center; padding: 8px 0;
+    }
+    .success-panel.show { display: block; }
+    .success-icon { font-size: 52px; color: var(--green); margin-bottom: 16px; }
+    .success-panel h2 { font-size: 20px; font-weight: 800; color: #111827; margin-bottom: 8px; }
+    .success-panel p { font-size: 14px; color: var(--gray); line-height: 1.65; margin-bottom: 20px; }
+    .btn-back { display: inline-flex; align-items: center; gap: 7px; padding: 11px 22px; background: var(--blue-dk); color: #fff; border-radius: 10px; text-decoration: none; font-size: 14px; font-weight: 700; transition: background 0.15s; }
+    .btn-back:hover { background: var(--blue); }
+
+    /* Submit button */
+    .btn-primary {
+      width: 100%; padding: 13px; background: var(--blue); color: #fff;
+      border: none; border-radius: 10px; font-size: 15px; font-weight: 700;
+      cursor: pointer; font-family: 'Inter', sans-serif;
+      transition: background 0.2s, transform 0.1s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--blue-dk); }
+    .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+    .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.35); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .terms { font-size: 12px; color: var(--gray); text-align: center; margin-top: 14px; line-height: 1.6; }
+    .terms a { color: var(--blue); text-decoration: none; }
+    .terms a:hover { text-decoration: underline; }
+    .auth-footer { text-align: center; font-size: 14px; color: var(--gray); margin-top: 20px; }
+    .auth-footer a { color: var(--blue); font-weight: 600; text-decoration: none; }
+    .auth-footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 480px) {
+      .auth-card { padding: 28px 20px; }
+      .form-row { grid-template-columns: 1fr; gap: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <a href="index.html" class="nav-logo">
+      <div class="nav-logo-icon">
+        <img src="./logo/logo.jpeg" alt="Chesikaki Comrades logo" />
+      </div>
+      <span class="nav-logo-text">Chesikaki Comrades</span>
+    </a>
+    <a href="login.html" class="nav-link">Already a member? Login →</a>
+  </nav>
+
+  <main>
+    <div class="auth-card">
+      <div class="auth-icon"><i class="fa-solid fa-user-plus"></i></div>
+      <h1>Join the Community</h1>
+      <p>Create your Chesikaki Comrades account. An admin will approve your registration before you can log in.</p>
+
+      <!-- Error alert -->
+      <div class="alert alert-error" id="alertError" role="alert">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <span class="alert-text" id="alertErrorText"></span>
+      </div>
+
+      <!-- FORM -->
+      <div id="registerForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="firstName">First Name</label>
+            <div class="input-wrap">
+              <i class="fa-solid fa-user field-icon"></i>
+              <input type="text" id="firstName" placeholder="John" autocomplete="given-name" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="lastName">Last Name</label>
+            <div class="input-wrap">
+              <i class="fa-solid fa-user field-icon"></i>
+              <input type="text" id="lastName" placeholder="Doe" autocomplete="family-name" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <div class="input-wrap">
+            <i class="fa-solid fa-envelope field-icon"></i>
+            <input type="email" id="email" placeholder="you@example.com"
+                   autocomplete="email" inputmode="email" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="phone">Phone Number (M-Pesa)</label>
+          <div class="input-wrap">
+            <i class="fa-solid fa-phone field-icon"></i>
+            <input type="tel" id="phone" placeholder="0712345678"
+                   maxlength="10" inputmode="numeric" autocomplete="tel" />
+          </div>
+          <div class="field-hint">Format: 07XX or 01XX (10 digits, no spaces)</div>
+        </div>
+
+        <div class="form-group">
+          <label for="idNumber">National ID Number</label>
+          <div class="input-wrap">
+            <i class="fa-solid fa-id-card field-icon"></i>
+            <input type="text" id="idNumber" placeholder="12345678"
+                   maxlength="8" inputmode="numeric" />
+          </div>
+          <div class="field-hint">6–8 digit Kenyan National ID</div>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <div class="input-wrap">
+            <i class="fa-solid fa-lock field-icon"></i>
+            <input type="password" id="password" placeholder="Create a strong password"
+                   oninput="checkStrength(this.value)" autocomplete="new-password" />
+            <button class="toggle-pw" onclick="togglePw('password','pwEye1')" type="button" tabindex="-1">
+              <i class="fa-regular fa-eye" id="pwEye1"></i>
+            </button>
+          </div>
+          <div class="pw-strength">
+            <div class="pw-bars">
+              <div class="pw-bar" id="bar1"></div>
+              <div class="pw-bar" id="bar2"></div>
+              <div class="pw-bar" id="bar3"></div>
+              <div class="pw-bar" id="bar4"></div>
+            </div>
+            <span class="pw-label" id="pwLabel">Enter a password</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="confirmPassword">Confirm Password</label>
+          <div class="input-wrap">
+            <i class="fa-solid fa-lock field-icon"></i>
+            <input type="password" id="confirmPassword" placeholder="Repeat your password"
+                   autocomplete="new-password" />
+            <button class="toggle-pw" onclick="togglePw('confirmPassword','pwEye2')" type="button" tabindex="-1">
+              <i class="fa-regular fa-eye" id="pwEye2"></i>
+            </button>
+          </div>
+        </div>
+
+        <button class="btn-primary" id="registerBtn" onclick="handleRegister()">
+          <i class="fa-solid fa-user-plus"></i>
+          <span id="registerBtnText">Create Account</span>
+        </button>
+
+        <p class="terms">
+          By registering, you agree to our
+          <a href="privacy.html" target="_blank">Privacy Policy</a>
+          and community rules of Chesikaki Comrades.
+        </p>
+
+        <div class="auth-footer">
+          Already a member? <a href="login.html">Sign in</a>
+        </div>
+      </div>
+
+      <!-- SUCCESS PANEL (shown after successful registration) -->
+      <div class="success-panel" id="successPanel">
+        <div class="success-icon"><i class="fa-solid fa-circle-check"></i></div>
+        <h2>Registration Submitted!</h2>
+        <p>
+          Your account has been created and is <strong>pending admin approval</strong>.<br/>
+          You will be notified once an administrator approves your account.
+        </p>
+        <a href="login.html" class="btn-back">
+          <i class="fa-solid fa-right-to-bracket"></i> Go to Login
+        </a>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- supabase.js loaded AFTER CDN (in <head>) -->
+  <script src="supabase.js"></script>
+  <script>
+    loadGroupBranding();
+
+    async function loadGroupBranding() {
+      try {
+        const { data } = await sb
+          .from('settings')
+          .select('group_name')
+          .order('updated_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (data?.group_name) {
+          document.title = `Register — ${data.group_name}`;
+          const brand = document.querySelector('.nav-logo-text');
+          if (brand) brand.textContent = data.group_name;
+          const altText = document.querySelector('.nav-logo-icon img');
+          if (altText) altText.alt = `${data.group_name} logo`;
+          const heading = document.querySelector('.auth-card h1');
+          if (heading) heading.textContent = `Join ${data.group_name}`;
+          const subtitle = document.querySelector('.auth-card > p');
+          if (subtitle) subtitle.textContent = `Create your ${data.group_name} account. An admin will approve your registration before you can log in.`;
+          const terms = document.querySelector('.terms');
+          if (terms) {
+            terms.innerHTML = `By registering, you agree to our <a href="privacy.html" target="_blank">Privacy Policy</a> and community rules of ${data.group_name}.`;
+          }
+        }
+      } catch (err) {
+        console.warn('[Branding] Unable to load group name:', err);
+      }
+    }
+
+    // ── HELPERS ──────────────────────────────────────────────
+    function showError(msg) {
+      document.getElementById('alertErrorText').textContent = msg;
+      document.getElementById('alertError').classList.add('show');
+      document.getElementById('alertError').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    function clearError() {
+      document.getElementById('alertError').classList.remove('show');
+    }
+    function setInputError(id, hasError) {
+      document.getElementById(id)?.classList.toggle('input-error', hasError);
+    }
+    function clearAllErrors() {
+      clearError();
+      ['firstName','lastName','email','phone','idNumber','password','confirmPassword']
+        .forEach(id => setInputError(id, false));
+    }
+
+    function togglePw(inputId, iconId) {
+      const input = document.getElementById(inputId);
+      const icon  = document.getElementById(iconId);
+      const show  = input.type === 'password';
+      input.type  = show ? 'text' : 'password';
+      icon.className = show ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
+    }
+
+    function checkStrength(pw) {
+      let score = 0;
+      if (pw.length >= 8)             score++;
+      if (/[A-Z]/.test(pw))           score++;
+      if (/[0-9]/.test(pw))           score++;
+      if (/[^A-Za-z0-9]/.test(pw))    score++;
+
+      const levels  = ['', 'weak', 'fair', 'strong', 'strong'];
+      const labels  = ['Enter a password', 'Weak', 'Fair', 'Strong', 'Very strong'];
+      const colours = { weak: '#DC2626', fair: '#F59E0B', strong: '#16A34A' };
+
+      ['bar1','bar2','bar3','bar4'].forEach((id, i) => {
+        const bar = document.getElementById(id);
+        bar.className = 'pw-bar';
+        if (i < score) bar.classList.add(levels[score]);
+      });
+      const lbl = document.getElementById('pwLabel');
+      lbl.textContent = labels[score];
+      lbl.style.color = colours[levels[score]] || '#6B7280';
+    }
+
+    function setBtnLoading(loading) {
+      const btn  = document.getElementById('registerBtn');
+      const text = document.getElementById('registerBtnText');
+      btn.disabled = loading;
+      const sp = document.getElementById('regSpinner');
+      if (loading) {
+        if (!sp) {
+          const s = document.createElement('span');
+          s.id = 'regSpinner'; s.className = 'spinner';
+          btn.insertBefore(s, text);
+        }
+        const icon = btn.querySelector('i.fa-user-plus');
+        if (icon) icon.style.display = 'none';
+        text.textContent = 'Creating account...';
+      } else {
+        if (sp) sp.remove();
+        const icon = btn.querySelector('i.fa-user-plus');
+        if (icon) icon.style.display = '';
+        text.textContent = 'Create Account';
+      }
+    }
+
+    // ── MAIN REGISTER HANDLER ─────────────────────────────────
+    async function handleRegister() {
+      clearAllErrors();
+
+      const firstName     = document.getElementById('firstName').value.trim();
+      const lastName      = document.getElementById('lastName').value.trim();
+      const email         = document.getElementById('email').value.trim().toLowerCase();
+      const phone         = document.getElementById('phone').value.trim();
+      const idNumber      = document.getElementById('idNumber').value.trim();
+      const password      = document.getElementById('password').value;
+      const confirmPw     = document.getElementById('confirmPassword').value;
+
+      // ── Validate ─────────────────────────────────────────────
+      let firstErr = null;
+
+      if (!firstName) { setInputError('firstName', true); firstErr = firstErr || 'Please enter your first name.'; }
+      if (!lastName)  { setInputError('lastName', true);  firstErr = firstErr || 'Please enter your last name.'; }
+
+      if (!email) {
+        setInputError('email', true); firstErr = firstErr || 'Please enter your email address.';
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        setInputError('email', true); firstErr = firstErr || 'Please enter a valid email address.';
+      }
+
+      if (!phone) {
+        setInputError('phone', true); firstErr = firstErr || 'Please enter your phone number.';
+      } else if (!/^(07|01)\d{8}$/.test(phone)) {
+        setInputError('phone', true); firstErr = firstErr || 'Enter a valid Kenyan phone number (07XX or 01XX, 10 digits).';
+      }
+
+      if (!idNumber || idNumber.length < 6) {
+        setInputError('idNumber', true); firstErr = firstErr || 'Please enter a valid National ID number (6–8 digits).';
+      } else if (!/^\d{6,8}$/.test(idNumber)) {
+        setInputError('idNumber', true); firstErr = firstErr || 'ID number must contain only digits.';
+      }
+
+      if (password.length < 8) {
+        setInputError('password', true); firstErr = firstErr || 'Password must be at least 8 characters.';
+      }
+
+      if (password !== confirmPw) {
+        setInputError('confirmPassword', true); firstErr = firstErr || 'Passwords do not match.';
+      }
+
+      if (firstErr) { showError(firstErr); return; }
+
+      // ── Submit ────────────────────────────────────────────────
+      setBtnLoading(true);
+
+      const fullName       = `${firstName} ${lastName}`;
+      const formattedPhone = toMpesaPhone(phone);  // → 254XXXXXXXXX
+
+      try {
+        // ── Step 1: Create Supabase auth account ──────────────
+        const { data: authData, error: authError } = await sb.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { full_name: fullName }
+            // emailRedirectTo omitted — we handle confirmation manually
+          }
+        });
+
+        if (authError) {
+          const msg = authError.message?.toLowerCase() || '';
+          if (msg.includes('already registered') || msg.includes('already been registered')) {
+            showError('This email address is already registered. Try logging in instead.');
+            setInputError('email', true);
+          } else if (msg.includes('password')) {
+            showError('Password is too weak. Use a mix of letters, numbers, and symbols.');
+            setInputError('password', true);
+          } else if (msg.includes('invalid email')) {
+            showError('Please enter a valid email address.');
+            setInputError('email', true);
+          } else {
+            showError('Registration failed: ' + authError.message);
+          }
+          return;
+        }
+
+        // ── Step 2: Check we got a user back ──────────────────
+        // authData.user can be null if email confirmation is required
+        // and the user already exists (Supabase returns null + no error in some configs)
+        if (!authData?.user) {
+          // This happens when "Confirm email" is ON in Supabase
+          // and the signup was accepted — show success and instruct them
+          showSuccessPanel(true);
+          return;
+        }
+
+        // ── Step 3: Insert profile into public.users ──────────
+        const { error: profileError } = await sb.from('users').insert({
+          id:        authData.user.id,
+          full_name: fullName,
+          email:     email,
+          phone:     formattedPhone,
+          id_number: idNumber,
+          role:      'member',
+          status:    'pending'
+        });
+
+        if (profileError) {
+          // Cleanup: delete the orphaned auth user
+          // (service role needed for admin.deleteUser, so we just sign them out)
+          await sb.auth.signOut();
+
+          if (profileError.code === '23505') {
+            // Unique constraint violation — phone or ID already used
+            const detail = (profileError.details || '').toLowerCase();
+            if (detail.includes('id_number') || detail.includes('id number')) {
+              showError('This National ID number is already registered. Contact your administrator if this is your ID.');
+              setInputError('idNumber', true);
+            } else if (detail.includes('phone')) {
+              showError('This phone number is already registered.');
+              setInputError('phone', true);
+            } else {
+              showError('This email or ID is already registered. Try logging in instead.');
+            }
+          } else if (profileError.code === '42501') {
+            showError('Registration is currently closed. Please contact your administrator.');
+          } else {
+            console.error('[Register] Profile insert error:', profileError);
+            showError('Profile setup failed. Please try again or contact your administrator.');
+          }
+          return;
+        }
+
+        // ── Step 4: Sign out so they go through login + approval ─
+        // We don't want pending users auto-logged in
+        await sb.auth.signOut();
+
+        // ── Step 5: Show success ───────────────────────────────
+        showSuccessPanel(false);
+
+      } catch (err) {
+        console.error('[Register] Unexpected error:', err);
+        showError('An unexpected error occurred. Please check your connection and try again.');
+      } finally {
+        setBtnLoading(false);
+      }
+    }
+
+    function showSuccessPanel(emailConfirmRequired) {
+      document.getElementById('registerForm').style.display = 'none';
+      document.getElementById('alertError').classList.remove('show');
+      const panel = document.getElementById('successPanel');
+      if (emailConfirmRequired) {
+        panel.querySelector('p').innerHTML =
+          'Please check your email inbox and click the confirmation link to verify your address. ' +
+          'After that, an administrator will approve your account before you can log in.';
+      }
+      panel.classList.add('show');
+    }
+
+    // ── CLEAR ERRORS ON INPUT ─────────────────────────────────
+    ['firstName','lastName','email','phone','idNumber','password','confirmPassword'].forEach(id => {
+      document.getElementById(id)?.addEventListener('input', () => {
+        setInputError(id, false);
+        clearError();
+      });
+    });
+
+    // ── ENTER KEY ─────────────────────────────────────────────
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !document.getElementById('registerBtn').disabled) {
+        handleRegister();
+      }
+    });
+
+  </script>
+</body>
+</html>
